@@ -26,6 +26,7 @@ from __future__ import annotations
 import base64
 import hmac
 import os
+import shutil
 import threading
 import urllib.request
 from pathlib import Path
@@ -99,8 +100,13 @@ def _ensure_model_files() -> None:
         if target.exists() and target.stat().st_size > 0:
             continue
         tmp_path = MODELS_DIR / f".{fname}.tmp"
-        urllib.request.urlretrieve(url, tmp_path)
-        tmp_path.replace(target)
+        try:
+            with urllib.request.urlopen(url, timeout=25) as resp, open(tmp_path, "wb") as out:
+                shutil.copyfileobj(resp, out)
+            tmp_path.replace(target)
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
 
 
 def _get_models():

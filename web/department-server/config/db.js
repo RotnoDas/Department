@@ -17,7 +17,10 @@ const connectDB = async () => {
 
     client = new MongoClient(uri, {
       maxPoolSize: 10,
-      serverSelectionTimeoutMS: 8000,
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
+      socketTimeoutMS: 45000,
+      maxIdleTimeMS: 60000,
       serverApi: {
         version: ServerApiVersion.v1,
         strict: true,
@@ -118,6 +121,10 @@ const connectDB = async () => {
   })().catch((err) => {
     connectPromise = null;
     db = null;
+    if (client) {
+      client.close().catch(() => {});
+      client = null;
+    }
     throw err;
   });
 
