@@ -27,9 +27,12 @@ import {
   File,
   Lightbulb,
   Maximize2,
+  ArrowLeft,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { apiFetch, getAuthToken } from "@/lib/api";
+import { apiFetch, authFetch } from "@/lib/api";
+
+const resolveMediaUrl = (url) => (url && url.startsWith("/uploads") ? `/backend${url}` : url);
 
 const TEACHER_SUGGESTIONS = [
   { label: "Review Slides", text: "Please review the lecture slides uploaded in the Materials tab." },
@@ -106,7 +109,7 @@ function VoiceNotePlayer({ src, isMe }) {
   };
 
   return (
-    <div className="flex items-center gap-3 py-1 px-1 min-w-[220px] sm:min-w-[270px]">
+    <div className="flex items-center gap-2.5 sm:gap-3 py-1 px-1 min-w-0 w-full xs:min-w-[210px] sm:min-w-[270px]">
       <audio
         ref={audioRef}
         src={src}
@@ -345,15 +348,11 @@ export default function TeacherCourseChat({
 
   // Upload attachment helper
   const uploadAttachment = async (fileToUpload) => {
-    const token = await getAuthToken();
     const formData = new FormData();
     formData.append("file", fileToUpload);
 
-    const res = await fetch("/backend/api/course-messages/upload", {
+    const res = await authFetch("/backend/api/course-messages/upload", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       body: formData,
     });
 
@@ -535,9 +534,9 @@ export default function TeacherCourseChat({
   const totalUnreadCount = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
 
   return (
-    <div className="rounded-3xl bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-white/10 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[690px] transition-colors">
-      {/* ── Left Column: Student Conversations Sidebar (4 cols) ── */}
-      <div className="md:col-span-4 border-r border-slate-200/80 dark:border-white/10 flex flex-col bg-slate-50/70 dark:bg-slate-950/60 h-full transition-colors">
+    <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-white/10 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[min(690px,calc(100dvh-11rem))] min-h-[460px] md:h-[690px] transition-colors">
+      {/* ── Left Column: Student Conversations Sidebar (4 cols; toggles on <md mobile) ── */}
+      <div className={`${selectedStudent ? "hidden md:flex" : "flex"} md:col-span-4 border-b md:border-b-0 md:border-r border-slate-200/80 dark:border-white/10 flex-col bg-slate-50/70 dark:bg-slate-950/60 h-full min-h-0 overflow-hidden transition-colors`}>
         {/* Top Search & Filter Bar */}
         <div className="p-3.5 border-b border-slate-200/80 dark:border-white/10 space-y-2.5 bg-white/80 dark:bg-slate-950/40">
           <div className="flex items-center justify-between">
@@ -720,14 +719,23 @@ export default function TeacherCourseChat({
         </div>
       </div>
 
-      {/* ── Right Column: Selected Student Chat Window (8 cols) ── */}
-      <div className="md:col-span-8 flex flex-col h-full bg-slate-50/40 dark:bg-slate-900/60 transition-colors">
+      {/* ── Right Column: Selected Student Chat Window (8 cols; full screen inside widget on <md mobile) ── */}
+      <div className={`${selectedStudent ? "flex" : "hidden md:flex"} md:col-span-8 flex-col h-full min-h-0 overflow-hidden bg-slate-50/40 dark:bg-slate-900/60 transition-colors`}>
         {selectedStudent ? (
           <>
             {/* Chat Header */}
-            <div className="p-3.5 bg-white/95 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between shrink-0 shadow-2xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5 shadow-md">
+            <div className="p-3 sm:p-3.5 bg-white/95 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 shadow-2xs">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedStudent(null)}
+                  className="md:hidden p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0 transition cursor-pointer"
+                  title="Back to student list"
+                  aria-label="Back to student conversations"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5 shadow-md shrink-0">
                   <div className="w-full h-full bg-white dark:bg-slate-950 rounded-[14px] flex items-center justify-center font-black text-indigo-700 dark:text-indigo-300 text-sm shadow-inner">
                     {selectedStudent.studentName ? selectedStudent.studentName.slice(0, 2).toUpperCase() : "ST"}
                   </div>
@@ -866,7 +874,7 @@ export default function TeacherCourseChat({
                           {m.fileType === "video" && m.fileUrl && (
                             <div className="mb-2 rounded-2xl overflow-hidden bg-black/80 border border-slate-200/80 dark:border-white/10 shadow-inner">
                               <video
-                                src={m.fileUrl}
+                                src={resolveMediaUrl(m.fileUrl)}
                                 controls
                                 className="max-h-72 w-full object-contain rounded-2xl"
                               />
@@ -876,19 +884,19 @@ export default function TeacherCourseChat({
                           {/* 2. Audio Attachment / Voice Note with Waveform */}
                           {m.fileType === "audio" && m.fileUrl && (
                             <div className="mb-1 rounded-2xl bg-black/[0.04] dark:bg-black/20 border border-slate-200/60 dark:border-white/5 p-1.5">
-                              <VoiceNotePlayer src={m.fileUrl} isMe={isMe} />
+                              <VoiceNotePlayer src={resolveMediaUrl(m.fileUrl)} isMe={isMe} />
                             </div>
                           )}
 
                           {/* 3. Image Attachment */}
                           {m.fileType === "image" && m.fileUrl && (
                             <div
-                              onClick={() => setPreviewImage(m.fileUrl)}
+                              onClick={() => setPreviewImage(resolveMediaUrl(m.fileUrl))}
                               className="mb-2 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/10 shadow-sm group/img relative cursor-pointer"
                               title="Click to view full image"
                             >
                               <img
-                                src={m.fileUrl}
+                                src={resolveMediaUrl(m.fileUrl)}
                                 alt={m.fileName || "attachment"}
                                 className="max-h-72 w-full object-cover rounded-2xl group-hover/img:scale-[1.02] transition-transform duration-200"
                               />
@@ -901,7 +909,7 @@ export default function TeacherCourseChat({
 
                           {/* 4. Document / Generic File Attachment */}
                           {(m.fileType === "pdf" || m.fileType === "file") && m.fileUrl && (
-                            <div className="mb-2 p-3 rounded-2xl bg-black/[0.04] dark:bg-black/25 border border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3 min-w-[210px] sm:min-w-[250px] hover:border-emerald-500/40 transition-all">
+                            <div className="mb-2 p-2.5 sm:p-3 rounded-2xl bg-black/[0.04] dark:bg-black/25 border border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2.5 sm:gap-3 min-w-0 w-full xs:min-w-[200px] sm:min-w-[250px] hover:border-emerald-500/40 transition-colors">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div
                                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
@@ -920,7 +928,7 @@ export default function TeacherCourseChat({
                                 </div>
                               </div>
                               <a
-                                href={m.fileUrl}
+                                href={resolveMediaUrl(m.fileUrl)}
                                 download={m.fileName || true}
                                 target="_blank"
                                 rel="noopener noreferrer"

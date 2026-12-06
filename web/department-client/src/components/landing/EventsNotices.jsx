@@ -182,38 +182,38 @@ export function EventsNotices() {
   }, [notices, filterTab, searchQuery]);
 
   return (
-    <div id="notices" className="py-20 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
+    <div id="notices" className="py-12 sm:py-16 lg:py-20 relative z-10 max-w-7xl mx-auto px-0 sm:px-4 lg:px-8 scroll-mt-24">
       
       {/* Dynamic Ambient Blur Orbs */}
-      <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 blur-[120px] rounded-full -z-10" />
+      <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[320px] sm:w-[540px] lg:w-[700px] h-[240px] sm:h-[300px] lg:h-[350px] bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 blur-[70px] sm:blur-[100px] lg:blur-[120px] rounded-full -z-10" />
 
       {/* Section Header with Refined Department Branding */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-10 gap-6 pb-6 border-b border-slate-200/70 dark:border-white/10">
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/60 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-8 sm:mb-10 gap-5 sm:gap-6 pb-5 sm:pb-6 border-b border-slate-200/70 dark:border-white/10">
+        <div className="space-y-2.5 sm:space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/60 text-[10px] sm:text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
             <BellRing className="h-3.5 w-3.5 text-indigo-500 animate-pulse" />
-            <span>Official Circulars & Broadcasts</span>
+            <span>Official Circulars &amp; Broadcasts</span>
           </div>
           
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
-            Department Notices & Circulars
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
+            Department Notices &amp; Circulars
           </h2>
           
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl font-normal leading-relaxed">
+          <p className="text-xs sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl font-normal leading-relaxed">
             Real-time circulars, public university announcements, examination schedules, and voice notes. Public notices are openly accessible to all guests and applicants.
           </p>
         </div>
       </div>
 
       {/* Filter Tabs & Search Control Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
         
         {/* Category Filter Pills */}
-        <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl shadow-xs overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl shadow-xs overflow-x-auto scrollbar-none">
           <button
             type="button"
             onClick={() => setFilterTab("all")}
-            className={`py-2 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+            className={`py-2 px-3 sm:px-4 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               filterTab === "all"
                 ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -225,7 +225,7 @@ export function EventsNotices() {
           <button
             type="button"
             onClick={() => setFilterTab("public")}
-            className={`py-2 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`py-2 px-3 sm:px-4 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
               filterTab === "public"
                 ? "bg-emerald-600 text-white shadow-sm"
                 : "text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
@@ -238,7 +238,7 @@ export function EventsNotices() {
           <button
             type="button"
             onClick={() => setFilterTab("internal")}
-            className={`py-2 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`py-2 px-3 sm:px-4 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
               filterTab === "internal"
                 ? "bg-amber-600 text-white shadow-sm"
                 : "text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
@@ -250,7 +250,7 @@ export function EventsNotices() {
         </div>
 
         {/* Real-time Search Input */}
-        <div className="relative flex-1 max-w-md">
+        <div className="relative w-full md:flex-1 md:max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input
             type="text"
@@ -327,7 +327,7 @@ export function EventsNotices() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           {filteredNotices.map((notice, idx) => {
             const isPublicNotice = Boolean(notice.isPublic);
             const isRestrictedGuest = !isPublicNotice && !user;
@@ -338,9 +338,9 @@ export function EventsNotices() {
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.4, delay: idx * 0.06 }}
+                transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.3) }}
                 onClick={(e) => handleNoticeClick(e, notice)}
-                className="group flex flex-col justify-between p-6 rounded-3xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 hover:border-indigo-400 dark:hover:border-indigo-500/60 shadow-[0_4px_25px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(79,70,229,0.12)] hover:-translate-y-1.5 transition-all duration-300 cursor-pointer relative overflow-hidden"
+                className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 hover:border-indigo-400 dark:hover:border-indigo-500/60 shadow-[0_4px_25px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_50px_rgba(79,70,229,0.12)] hover:-translate-y-1.5 transition-[box-shadow,border-color,transform] duration-300 cursor-pointer relative overflow-hidden"
                 title={
                   isPublicNotice
                     ? "Public Notice • Click to view dedicated page"

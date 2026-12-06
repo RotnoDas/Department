@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { authClient, safeSignOut } from "@/lib/auth-client";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, authFetch } from "@/lib/api";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { 
   ScanFace,
@@ -209,7 +209,7 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (sessionUser?.email) {
-      fetch(`${SERVER_URL}/api/users/${encodeURIComponent(sessionUser.email)}`)
+      authFetch(`/api/users/${encodeURIComponent(sessionUser.email)}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.user) setAdminUser(data.user);
@@ -436,42 +436,42 @@ export default function AdminDashboardPage() {
     setIsLoading(true);
     try {
       // 1. Fetch Stats
-      const statsRes = await fetch(`${SERVER_URL}/api/admin/stats`);
+      const statsRes = await authFetch(`/api/admin/stats`);
       if (statsRes.ok) {
         const statsData = await statsRes.json();
         setStats(statsData);
       }
 
       // 2. Fetch Students
-      const studentsRes = await fetch(`${SERVER_URL}/api/students`);
+      const studentsRes = await authFetch(`/api/students`);
       if (studentsRes.ok) {
         const data = await studentsRes.json();
         setStudents(data.students || []);
       }
 
       // 3. Fetch Teachers
-      const teachersRes = await fetch(`${SERVER_URL}/api/teachers`);
+      const teachersRes = await authFetch(`/api/teachers`);
       if (teachersRes.ok) {
         const data = await teachersRes.json();
         setTeachers(data.teachers || []);
       }
 
       // 4. Fetch Courses
-      const coursesRes = await fetch(`${SERVER_URL}/api/courses`);
+      const coursesRes = await authFetch(`/api/courses`);
       if (coursesRes.ok) {
         const data = await coursesRes.json();
         setCourses(data.courses || []);
       }
 
       // 6. Fetch Notices
-      const noticesRes = await fetch(`${SERVER_URL}/api/notices`);
+      const noticesRes = await authFetch(`/api/notices`);
       if (noticesRes.ok) {
         const data = await noticesRes.json();
         setNotices(data.notices || []);
       }
 
       // 7. Fetch Academic Routines
-      const routineRes = await fetch(`${SERVER_URL}/api/routines`);
+      const routineRes = await authFetch(`/api/routines`);
       if (routineRes.ok) {
         const rData = await routineRes.json();
         setRoutines(Array.isArray(rData) ? rData : (rData.routines || []));
@@ -479,7 +479,7 @@ export default function AdminDashboardPage() {
 
       // 8. Fetch Support & Complaints
       try {
-        const supportRes = await fetch(`${SERVER_URL}/api/support/admin/all`);
+        const supportRes = await authFetch(`/api/support/admin/all`);
         if (supportRes.ok) {
           const sData = await supportRes.json();
           setSupportRecords(sData.items || []);
@@ -624,14 +624,10 @@ export default function AdminDashboardPage() {
   const handleSaveRoutineSlot = async () => {
     if (!editingRoutineCell) return;
 
-    // Strict validation: if courseCode is provided, teacherName must be strictly A, B, or C
-    if (routineFormData.courseCode) {
-      const allowed = ["A", "B", "C"];
-      const selectedUpper = String(routineFormData.teacherName || "").trim().toUpperCase();
-      if (!selectedUpper || !allowed.includes(selectedUpper)) {
-        toast.error("Teacher assignment error: Only Teacher A, Teacher B, or Teacher C can be assigned to a course. All other selections are not allowed.", { duration: 6000 });
-        return;
-      }
+    // Validate instructor selection when assigning a course slot
+    if (routineFormData.courseCode && !String(routineFormData.teacherName || "").trim()) {
+      toast.error("Please select an instructor for this class slot.", { duration: 4000 });
+      return;
     }
 
     // Check client-side Room conflict
@@ -664,7 +660,7 @@ export default function AdminDashboardPage() {
 
     setIsSavingRoutine(true);
     try {
-      const res = await fetch(`${SERVER_URL}/api/routines`, {
+      const res = await authFetch(`/api/routines`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -706,7 +702,7 @@ export default function AdminDashboardPage() {
     if (!editingRoutineCell) return;
     setIsSavingRoutine(true);
     try {
-      const res = await fetch(`${SERVER_URL}/api/routines`, {
+      const res = await authFetch(`/api/routines`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -719,7 +715,7 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         toast.success("Class removed from schedule!");
         setEditingRoutineCell(null);
-        const updated = await fetch(`${SERVER_URL}/api/routines`);
+        const updated = await authFetch(`/api/routines`);
         if (updated.ok) {
           const data = await updated.json();
           setRoutines(Array.isArray(data) ? data : (data.routines || []));
@@ -738,13 +734,13 @@ export default function AdminDashboardPage() {
     if (!confirm("Populate departmental academic routine for all Semesters (1 to 8)? Classes will be strictly distributed among registered approved faculty with zero room or teacher conflicts.")) return;
     setIsSeedingRoutine(true);
     try {
-      const res = await fetch(`${SERVER_URL}/api/routines/seed-sample`, {
+      const res = await authFetch(`/api/routines/seed-sample`, {
         method: "POST",
       });
       if (res.ok) {
         const data = await res.json();
         toast.success(data.message || "Academic routine successfully generated!");
-        const updated = await fetch(`${SERVER_URL}/api/routines`);
+        const updated = await authFetch(`/api/routines`);
         if (updated.ok) {
           const rData = await updated.json();
           setRoutines(Array.isArray(rData) ? rData : (rData.routines || []));
@@ -762,7 +758,7 @@ export default function AdminDashboardPage() {
   // Update single student status
   const handleUpdateStatus = async (studentId, newStatus) => {
     try {
-      const res = await fetch(`${SERVER_URL}/api/students/status/${studentId}`, {
+      const res = await authFetch(`/api/students/status/${studentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
@@ -784,7 +780,7 @@ export default function AdminDashboardPage() {
   const handleApproveAll = async () => {
     if (!confirm("Are you sure you want to approve ALL pending students?")) return;
     try {
-      const res = await fetch(`${SERVER_URL}/api/admin/students/approve-all`, {
+      const res = await authFetch(`/api/admin/students/approve-all`, {
         method: "POST",
       });
       if (res.ok) {
@@ -810,7 +806,7 @@ export default function AdminDashboardPage() {
     const studentIdentifier = student._id || student.userId || student.studentId || student.email;
     setResettingFaceId(studentIdentifier);
     try {
-      let res = await fetch(`${SERVER_URL}/api/students/${studentIdentifier}/reset-face`, {
+      let res = await authFetch(`/api/students/${studentIdentifier}/reset-face`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
@@ -856,7 +852,7 @@ export default function AdminDashboardPage() {
   const handleDeleteStudent = async (studentId, studentName) => {
     if (!confirm(`Are you sure you want to delete student record for ${studentName || 'this student'}?`)) return;
     try {
-      const res = await fetch(`${SERVER_URL}/api/students/${studentId}`, {
+      const res = await authFetch(`/api/students/${studentId}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -873,7 +869,7 @@ export default function AdminDashboardPage() {
   // Update single teacher status
   const handleUpdateTeacherStatus = async (teacherId, newStatus) => {
     try {
-      const res = await fetch(`${SERVER_URL}/api/teachers/status/${teacherId}`, {
+      const res = await authFetch(`/api/teachers/status/${teacherId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
@@ -895,7 +891,7 @@ export default function AdminDashboardPage() {
   const handleApproveAllTeachers = async () => {
     if (!confirm("Are you sure you want to approve ALL pending faculty registrations?")) return;
     try {
-      const res = await fetch(`${SERVER_URL}/api/admin/teachers/approve-all`, {
+      const res = await authFetch(`/api/admin/teachers/approve-all`, {
         method: "POST",
       });
       if (res.ok) {
@@ -914,7 +910,7 @@ export default function AdminDashboardPage() {
   const handleDeleteTeacher = async (teacherId, teacherName) => {
     if (!confirm(`Are you sure you want to delete the record for ${teacherName || 'this faculty member'}?`)) return;
     try {
-      const res = await fetch(`${SERVER_URL}/api/teachers/${teacherId}`, {
+      const res = await authFetch(`/api/teachers/${teacherId}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -936,7 +932,7 @@ export default function AdminDashboardPage() {
       return;
     }
     try {
-      const res = await fetch(`${SERVER_URL}/api/courses`, {
+      const res = await authFetch(`/api/courses`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newCourse),
@@ -958,7 +954,7 @@ export default function AdminDashboardPage() {
   const handleDeleteCourse = async (courseId) => {
     if (!confirm("Remove this course from the curriculum?")) return;
     try {
-      const res = await fetch(`${SERVER_URL}/api/courses/${courseId}`, {
+      const res = await authFetch(`/api/courses/${courseId}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -975,7 +971,7 @@ export default function AdminDashboardPage() {
   // Quick assign teacher (A, B, or C only) directly to a course
   const handleQuickAssignCourseFaculty = async (courseId, teacherName) => {
     try {
-      const res = await fetch(`${SERVER_URL}/api/courses/${courseId}/faculty`, {
+      const res = await authFetch(`/api/courses/${courseId}/faculty`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ faculty: teacherName }),
@@ -986,7 +982,7 @@ export default function AdminDashboardPage() {
       }
       toast.success(data.message || "Teacher assigned to course successfully!");
       await fetchData();
-      const updatedRoutines = await fetch(`${SERVER_URL}/api/routines`);
+      const updatedRoutines = await authFetch(`/api/routines`);
       if (updatedRoutines.ok) {
         const rData = await updatedRoutines.json();
         setRoutines(Array.isArray(rData) ? rData : (rData.routines || []));
@@ -1001,7 +997,7 @@ export default function AdminDashboardPage() {
     if (!confirm("Sync complete 8-semester CSE curriculum from syllabus into database?")) return;
     setIsSyncingCurriculum(true);
     try {
-      const res = await fetch(`${SERVER_URL}/api/courses/seed-all`, {
+      const res = await authFetch(`/api/courses/seed-all`, {
         method: "POST",
       });
       if (res.ok) {
@@ -1026,7 +1022,7 @@ export default function AdminDashboardPage() {
       return;
     }
     try {
-      const res = await fetch(`${SERVER_URL}/api/notices`, {
+      const res = await authFetch(`/api/notices`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newNotice),
@@ -1048,7 +1044,7 @@ export default function AdminDashboardPage() {
   const handleDeleteNotice = async (noticeId) => {
     if (!confirm("Are you sure you want to delete this notice?")) return;
     try {
-      const res = await fetch(`${SERVER_URL}/api/notices/${noticeId}`, {
+      const res = await authFetch(`/api/notices/${noticeId}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -1252,7 +1248,7 @@ export default function AdminDashboardPage() {
   const handleUpdateSupportStatus = async (id, newStatus, responseNote = null) => {
     setUpdatingSupportId(id);
     try {
-      const res = await fetch(`${SERVER_URL}/api/support/admin/${id}`, {
+      const res = await authFetch(`/api/support/admin/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1301,7 +1297,7 @@ export default function AdminDashboardPage() {
   const handleDeleteSupport = async (id, title) => {
     if (!window.confirm(`Are you sure you want to delete this record?\n\n"${title}"`)) return;
     try {
-      const res = await fetch(`${SERVER_URL}/api/support/admin/${id}`, {
+      const res = await authFetch(`/api/support/admin/${id}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -1359,22 +1355,22 @@ export default function AdminDashboardPage() {
       <header className="sticky top-2 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 rounded-2xl sm:rounded-3xl px-4 sm:px-6 py-3 shadow-lg shadow-slate-200/40 dark:shadow-none transition-all duration-300">
         <div className="flex items-center justify-between gap-4">
           {/* Left: Department Central Command Branding */}
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-3 group cursor-pointer">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-sky-600 text-white shadow-md shadow-indigo-200 dark:shadow-none transition-transform group-hover:scale-105">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group cursor-pointer min-w-0">
+              <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-sky-600 text-white shadow-md shadow-indigo-200 dark:shadow-none transition-transform group-hover:scale-105">
                 <GraduationCap className="h-5 w-5" />
               </div>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-base sm:text-lg text-slate-900 dark:text-white tracking-tight">
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-black text-sm sm:text-lg text-slate-900 dark:text-white tracking-tight truncate">
                     CSE Portal
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-200 dark:ring-indigo-800">
+                  <span className="hidden xs:inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-200 dark:ring-indigo-800 shrink-0">
                     <ShieldCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                     Admin Command
                   </span>
                 </div>
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-400 tracking-wider uppercase">
+                <span className="hidden sm:inline text-[10px] font-bold text-slate-400 dark:text-slate-400 tracking-wider uppercase truncate">
                   PUST Central Administrative Registry
                 </span>
               </div>
@@ -1447,7 +1443,7 @@ export default function AdminDashboardPage() {
       </header>
 
       {/* ── Remastered Hero Welcome Banner (Indigo / Light & Dark Theme Master) ── */}
-      <div className="relative overflow-hidden rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm p-6 sm:p-8 transition-colors">
+      <div className="relative overflow-hidden rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm p-4 xs:p-5 sm:p-7 lg:p-8 transition-colors">
         <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/[0.05] dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-sky-500/[0.04] dark:bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -1683,7 +1679,7 @@ export default function AdminDashboardPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-5">
               {/* Total Students */}
               <div 
                 onClick={() => goToPage("pending")}
@@ -2093,7 +2089,7 @@ export default function AdminDashboardPage() {
       {/* ── Page 5: Student Admissions & Biometric Verification ────── */}
       {currentPage === "pending" && (
         <div id="students" className="scroll-mt-6 animate-in fade-in duration-300">
-          <div id="pending" className="p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6">
+          <div id="pending" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
@@ -2422,7 +2418,7 @@ export default function AdminDashboardPage() {
       {/* ── Page 6: Faculty Admissions & Academic Roster ──────────── */}
       {currentPage === "faculty" && (
         <div id="faculty" className="scroll-mt-6 animate-in fade-in duration-300">
-          <div id="faculty-pending" className="p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6">
+          <div id="faculty-pending" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-xs font-semibold text-sky-600 dark:text-sky-400 mb-1.5">
@@ -2681,7 +2677,7 @@ export default function AdminDashboardPage() {
 
       {/* ── Page 7: Class Routine & Master Timetable ──────────────── */}
       {currentPage === "routine" && (
-        <div id="routine" className="p-7 sm:p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6 animate-in fade-in duration-300">
+        <div id="routine" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6 animate-in fade-in duration-300">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-white/10">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
@@ -3112,9 +3108,9 @@ export default function AdminDashboardPage() {
               data-lenis-prevent
               role="dialog"
               aria-modal="true"
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in overscroll-contain"
+              className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in overscroll-contain"
             >
-              <div className="relative max-w-lg w-full p-6 sm:p-7 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto overscroll-contain scrollbar-thin">
+              <div className="relative max-w-lg w-full p-4 xs:p-5 sm:p-7 rounded-2xl sm:rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain scrollbar-thin">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
@@ -3218,7 +3214,7 @@ export default function AdminDashboardPage() {
                         Assigned Faculty / Instructor
                       </label>
                       <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded">
-                        Only Teacher A, B, or C Allowed
+                        Approved Faculty Directory
                       </span>
                     </div>
                     <select
@@ -3239,22 +3235,22 @@ export default function AdminDashboardPage() {
                           : "border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-indigo-500"
                       }`}
                     >
-                      <option value="">-- Select Teacher (A, B, or C) --</option>
+                      <option value="">-- Select Faculty Instructor --</option>
                       {teachers
-                        .filter((t) => ["A", "B", "C"].includes(t.name?.trim().toUpperCase()))
-                        .sort((a, b) => a.name.localeCompare(b.name))
+                        .filter((t) => t.status !== "pending" && t.status !== "rejected")
+                        .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
                         .map((t) => {
-                          const isBusy = busyTeachersAtCurrentSlot.find(b => b.teacherName.trim().toLowerCase() === t.name.trim().toLowerCase());
+                          const isBusy = busyTeachersAtCurrentSlot.find(b => b.teacherName.trim().toLowerCase() === String(t.name || "").trim().toLowerCase());
                           return (
                             <option key={t._id || t.email} value={t.name}>
-                              Teacher {t.name} (ID: {t.teacherId || "N/A"}) • {t.designation || "Faculty"} {isBusy ? `⚠️ [Busy: Sem ${isBusy.semester}]` : "✓ [Available]"}
+                              {t.name} (ID: {t.teacherId || "N/A"}) • {t.designation || "Faculty"} {isBusy ? `⚠️ [Busy: Sem ${isBusy.semester}]` : "✓ [Available]"}
                             </option>
                           );
                       })}
                     </select>
 
                     {/* Teacher Auto-Fill Helper Notice */}
-                    {routineFormData.courseCode && routineFormData.teacherName && ["A", "B", "C"].includes(routineFormData.teacherName.trim().toUpperCase()) && (
+                    {routineFormData.courseCode && routineFormData.teacherName && (
                       <div className="flex items-start gap-2.5 p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-xs text-indigo-700 dark:text-indigo-300 animate-in fade-in">
                         <Sparkles className="w-4 h-4 text-indigo-500 flex-shrink-0 mt-0.5" />
                         <div>
@@ -3404,7 +3400,7 @@ export default function AdminDashboardPage() {
 
       {/* ── Page 8: Curriculum Matrix & Course Catalog ────────────── */}
       {currentPage === "courses" && (
-        <div id="courses" className="p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6 animate-in fade-in duration-300">
+        <div id="courses" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6 animate-in fade-in duration-300">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
@@ -3665,18 +3661,22 @@ export default function AdminDashboardPage() {
                     <div className="flex items-center gap-1.5 flex-1 min-w-[170px]">
                       <span className="text-[10px] font-bold text-slate-400 shrink-0">Teacher:</span>
                       <select
-                        value={["A", "B", "C"].includes(course.faculty?.trim().toUpperCase()) ? course.faculty.trim().toUpperCase() : ""}
+                        value={
+                          teachers.some((t) => String(t.name || "").trim().toLowerCase() === String(course.faculty || "").trim().toLowerCase())
+                            ? course.faculty.trim()
+                            : ""
+                        }
                         onChange={(e) => handleQuickAssignCourseFaculty(course._id, e.target.value)}
                         className="h-7 px-2 text-[11px] font-bold rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 outline-none focus:ring-1 focus:ring-indigo-500 w-full truncate cursor-pointer"
-                        title="Assign Teacher A, B, or C to this course"
+                        title="Assign approved faculty member to this course"
                       >
                         <option value="">-- Select Teacher --</option>
                         {teachers
-                          .filter((t) => ["A", "B", "C"].includes(t.name?.trim().toUpperCase()))
-                          .sort((a, b) => a.name.localeCompare(b.name))
+                          .filter((t) => t.status !== "pending" && t.status !== "rejected")
+                          .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
                           .map((t) => (
                             <option key={t._id || t.email} value={t.name}>
-                              Teacher {t.name} (ID: {t.teacherId || "N/A"})
+                              {t.name} (ID: {t.teacherId || "N/A"})
                             </option>
                         ))}
                       </select>
@@ -3714,7 +3714,7 @@ export default function AdminDashboardPage() {
       {/* ── Page 4: Support & Grievance Desk ──────────────────────── */}
       {currentPage === "support-complaints" && (
         <div id="support-complaints" className="scroll-mt-6 space-y-6 animate-in fade-in duration-300">
-          <div className="p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6">
+          <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 text-xs font-semibold text-rose-600 dark:text-rose-400 mb-1.5">
@@ -4008,7 +4008,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* ── Bottom Stepper & Pagination Bar ── */}
-      <div className="p-4 sm:p-6 rounded-[2.5rem] bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 transition-all">
+      <div className="p-4 sm:p-6 rounded-3xl sm:rounded-[2.5rem] bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors">
         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
           <button
             type="button"
@@ -4072,9 +4072,9 @@ export default function AdminDashboardPage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overscroll-contain"
         >
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] border border-white dark:border-white/10 p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto overscroll-contain scrollbar-thin">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl sm:rounded-[2.5rem] border border-white dark:border-white/10 p-4 xs:p-5 sm:p-8 shadow-2xl space-y-5 sm:space-y-6 max-h-[90dvh] overflow-y-auto overscroll-contain scrollbar-thin">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10">
               <div className="flex items-center gap-3">

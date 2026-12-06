@@ -44,36 +44,50 @@ export function Footer() {
   const [copiedField, setCopiedField] = useState(null); // 'phone' | 'email' | 'address' | number
   const [activeModal, setActiveModal] = useState(null); // 'privacy' | 'terms' | 'emergency' | null
 
-  // GSAP Animated Top Divider
+  // GSAP Animated Top Divider (respects reduced motion cleanly)
   useEffect(() => {
-    let ctx = gsap.context(() => {
-      const tl = gsap.timeline({ repeat: -1, repeatDelay: 1 });
+    const mm = gsap.matchMedia();
 
-      gsap.set(leftBeam.current, { scaleX: 0, opacity: 1, xPercent: 0 });
-      gsap.set(rightBeam.current, { scaleX: 0, opacity: 1, xPercent: 0 });
-      gsap.set(centerPulse.current, { scale: 0, opacity: 0 });
-      gsap.set(sweeper.current, { x: "-50vw", opacity: 0 });
+    mm.add(
+      "(prefers-reduced-motion: no-preference)",
+      () => {
+        const tl = gsap.timeline({ repeat: -1, repeatDelay: 1 });
 
-      tl.to(centerPulse.current, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" })
-        .to(centerPulse.current, { scale: 0.6, duration: 0.2 })
-        .to([leftBeam.current, rightBeam.current], {
-          scaleX: 1,
-          duration: 1.2,
-          ease: "expo.out"
-        }, "-=0.2")
-        .to(leftBeam.current, { xPercent: -100, opacity: 0, duration: 0.8, ease: "power2.in" }, "+=0.3")
-        .to(rightBeam.current, { xPercent: 100, opacity: 0, duration: 0.8, ease: "power2.in" }, "<")
-        .to(centerPulse.current, { scale: 0, opacity: 0, duration: 0.5 }, "<")
-        .to(sweeper.current, { opacity: 1, duration: 0.3 })
-        .to(sweeper.current, {
-          x: "100vw",
-          duration: 2.5,
-          ease: "power1.inOut"
-        }, "<")
-        .to(sweeper.current, { opacity: 0, duration: 0.5 }, "-=0.5");
-    }, containerRef);
+        gsap.set(leftBeam.current, { scaleX: 0, opacity: 1, xPercent: 0 });
+        gsap.set(rightBeam.current, { scaleX: 0, opacity: 1, xPercent: 0 });
+        gsap.set(centerPulse.current, { scale: 0, opacity: 0 });
+        gsap.set(sweeper.current, { x: "-50vw", opacity: 0 });
 
-    return () => ctx.revert();
+        tl.to(centerPulse.current, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" })
+          .to(centerPulse.current, { scale: 0.6, duration: 0.2 })
+          .to(
+            [leftBeam.current, rightBeam.current],
+            {
+              scaleX: 1,
+              duration: 1.2,
+              ease: "expo.out",
+            },
+            "-=0.2"
+          )
+          .to(leftBeam.current, { xPercent: -100, opacity: 0, duration: 0.8, ease: "power2.in" }, "+=0.3")
+          .to(rightBeam.current, { xPercent: 100, opacity: 0, duration: 0.8, ease: "power2.in" }, "<")
+          .to(centerPulse.current, { scale: 0, opacity: 0, duration: 0.5 }, "<")
+          .to(sweeper.current, { opacity: 1, duration: 0.3 })
+          .to(
+            sweeper.current,
+            {
+              x: "100vw",
+              duration: 2.5,
+              ease: "power1.inOut",
+            },
+            "<"
+          )
+          .to(sweeper.current, { opacity: 0, duration: 0.5 }, "-=0.5");
+      },
+      containerRef
+    );
+
+    return () => mm.revert();
   }, []);
 
   // Copy to clipboard helper
@@ -133,35 +147,35 @@ export function Footer() {
   };
 
   return (
-    <footer ref={containerRef} className="relative w-full bg-white/70 dark:bg-slate-950/80 backdrop-blur-2xl pt-20 pb-10 overflow-hidden mt-20 transition-colors duration-500 shadow-[0_-20px_50px_rgba(0,0,0,0.03)] border-t border-slate-200/80 dark:border-white/10">
+    <footer ref={containerRef} className="relative w-full bg-white/70 dark:bg-slate-950/80 backdrop-blur-2xl pt-14 sm:pt-20 pb-8 sm:pb-10 overflow-hidden mt-14 sm:mt-20 transition-colors duration-500 shadow-[0_-20px_50px_rgba(0,0,0,0.03)] border-t border-slate-200/80 dark:border-white/10">
       
       {/* GSAP Animated Top Divider Container */}
       <div className="absolute top-0 left-0 w-full h-[4px] overflow-hidden pointer-events-none z-20">
         <div className="absolute top-[1px] left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-slate-300 dark:via-slate-700 to-transparent opacity-50"></div>
         
-        <div ref={sweeper} className="absolute top-0 h-[3px] w-[50vw] flex items-center justify-center">
+        <div ref={sweeper} className="absolute top-0 h-[3px] w-[50vw] flex items-center justify-center will-change-transform">
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/80 to-transparent blur-[3px]"></div>
           <div className="absolute h-[2px] w-1/2 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_20px_rgba(34,211,238,1)]"></div>
           <div className="absolute h-[3px] w-16 bg-white rounded-full shadow-[0_0_30px_rgba(255,255,255,1)]"></div>
         </div>
 
-        <div ref={leftBeam} className="absolute top-[1px] right-1/2 w-1/2 h-[2px] bg-gradient-to-r from-transparent via-indigo-400 to-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.8)] origin-right"></div>
-        <div ref={rightBeam} className="absolute top-[1px] left-1/2 w-1/2 h-[2px] bg-gradient-to-l from-transparent via-indigo-400 to-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.8)] origin-left"></div>
-        <div ref={centerPulse} className="absolute top-[1px] left-1/2 -translate-x-1/2 -translate-y-1/2 h-[4px] w-24 bg-white rounded-full shadow-[0_0_20px_rgba(255,255,255,1),0_0_30px_rgba(34,211,238,0.8)] blur-[0.5px]"></div>
+        <div ref={leftBeam} className="absolute top-[1px] right-1/2 w-1/2 h-[2px] bg-gradient-to-r from-transparent via-indigo-400 to-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.8)] origin-right will-change-transform"></div>
+        <div ref={rightBeam} className="absolute top-[1px] left-1/2 w-1/2 h-[2px] bg-gradient-to-l from-transparent via-indigo-400 to-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.8)] origin-left will-change-transform"></div>
+        <div ref={centerPulse} className="absolute top-[1px] left-1/2 -translate-x-1/2 -translate-y-1/2 h-[4px] w-24 bg-white rounded-full shadow-[0_0_20px_rgba(255,255,255,1),0_0_30px_rgba(34,211,238,0.8)] blur-[0.5px] will-change-transform"></div>
       </div>
       
-      <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         
         {/* ── Top Feature: Circular & Emergency Alert Dispatcher Subscription ── */}
-        <div className="mb-16 p-8 sm:p-10 rounded-[2.5rem] bg-gradient-to-r from-indigo-900/10 via-purple-900/10 to-sky-900/10 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-slate-900/60 backdrop-blur-2xl border border-indigo-100 dark:border-white/10 shadow-sm relative overflow-hidden">
+        <div className="mb-12 sm:mb-16 p-5 sm:p-8 lg:p-10 rounded-3xl sm:rounded-[2.5rem] bg-gradient-to-r from-indigo-900/10 via-purple-900/10 to-sky-900/10 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-slate-900/60 backdrop-blur-2xl border border-indigo-100 dark:border-white/10 shadow-sm relative overflow-hidden">
           <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-indigo-500/10 to-transparent pointer-events-none" />
           <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 text-[11px] font-black uppercase tracking-widest">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 text-[10px] sm:text-[11px] font-black uppercase tracking-widest">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                 <span>Department Circular Dispatcher</span>
               </div>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                 Stay Updated with Official CSE Circulars
               </h3>
               <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed">
@@ -169,7 +183,7 @@ export function Footer() {
               </p>
             </div>
 
-            <form onSubmit={handleNewsletterSubmit} className="w-full lg:w-auto flex-1 max-w-md flex flex-col sm:flex-row items-center gap-3">
+            <form onSubmit={handleNewsletterSubmit} className="w-full lg:w-auto flex-1 lg:max-w-md flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <div className="relative w-full">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
@@ -365,19 +379,19 @@ export function Footer() {
               </li>
 
               {/* Email */}
-              <li className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold group">
-                <div className="flex items-center gap-3">
+              <li className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 font-semibold group">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0 border border-indigo-100 dark:border-indigo-900/40">
                     <Mail className="h-4 w-4" />
                   </div>
-                  <a href="mailto:contact@cse.pust.ac.bd" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                  <a href="mailto:contact@cse.pust.ac.bd" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition truncate">
                     contact@cse.pust.ac.bd
                   </a>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy("contact@cse.pust.ac.bd", "Department Email")}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
                   title="Copy Email"
                 >
                   {copiedField === "Department Email" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -389,12 +403,12 @@ export function Footer() {
         </div>
 
         {/* ── Bottom Bar ── */}
-        <div className="pt-8 border-t border-slate-200 dark:border-slate-800/80 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="pt-8 border-t border-slate-200 dark:border-slate-800/80 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center md:text-left">
-            &copy; {new Date().getFullYear()} Department of Computer Science & Engineering, PUST. All rights reserved.
+            &copy; {new Date().getFullYear()} Department of Computer Science &amp; Engineering, PUST. All rights reserved.
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-bold">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveModal("privacy")}
@@ -428,12 +442,12 @@ export function Footer() {
       {/* ── INTERACTIVE MODALS ────────────────────────────────────────── */}
       <AnimatePresence>
         {activeModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-[2.5rem] border border-white dark:border-white/10 p-6 sm:p-8 shadow-2xl space-y-6 max-h-[85vh] overflow-y-auto"
+              className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl sm:rounded-[2.5rem] border border-white dark:border-white/10 p-5 sm:p-8 shadow-2xl space-y-5 sm:space-y-6 max-h-[88dvh] overflow-y-auto overscroll-contain"
             >
               {/* Privacy Policy Modal */}
               {activeModal === "privacy" && (
@@ -572,13 +586,13 @@ export function Footer() {
                       { name: "PUST Medical Center", role: "Campus Ambulance & Emergency Care", phone: "+880 1712-000002" },
                       { name: "Campus Central Security Post", role: "24/7 Security Gate & Surveillance", phone: "+880 1712-000003" },
                     ].map((item, idx) => (
-                      <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-3">
-                        <div>
+                      <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex flex-col xs:flex-row xs:items-center justify-between gap-3">
+                        <div className="min-w-0">
                           <div className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">{item.name}</div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400">{item.role}</div>
                           <div className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">{item.phone}</div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0 self-end xs:self-center">
                           <a
                             href={`tel:${item.phone.replace(/[\s-]/g, "")}`}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition"

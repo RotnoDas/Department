@@ -47,7 +47,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, authFetch } from "@/lib/api";
 import Loading from "@/components/common/Loading";
 import NoticeCard from "@/components/notice/NoticeCard";
 import StudentCourseChat from "@/components/course-chat/StudentCourseChat";
@@ -338,7 +338,7 @@ export default function StudentCourseWorkspacePage() {
     let isMounted = true;
     const fetchProfile = async () => {
       try {
-        const res = await fetch(`/backend/api/students/email/${encodeURIComponent(user.email)}`);
+        const res = await authFetch(`/backend/api/students/email/${encodeURIComponent(user.email)}`);
         if (res.ok) {
           const data = await res.json();
           if (isMounted) setStudentProfile(data);
@@ -376,7 +376,7 @@ export default function StudentCourseWorkspacePage() {
   const fetchCourseDetails = useCallback(async () => {
     setIsLoadingCourse(true);
     try {
-      const res = await fetch(`/backend/api/courses/code/${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/courses/code/${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         if (data.course) setCourse(data.course);
@@ -416,7 +416,7 @@ export default function StudentCourseWorkspacePage() {
   const fetchCourseNotices = useCallback(async () => {
     setNoticesLoading(true);
     try {
-      const res = await fetch(`/backend/api/notices?courseCode=${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/notices?courseCode=${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         setNotices(data.notices || []);
@@ -432,7 +432,7 @@ export default function StudentCourseWorkspacePage() {
   const fetchCourseMaterials = useCallback(async () => {
     setMaterialsLoading(true);
     try {
-      const res = await fetch(`/backend/api/materials?course=${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/materials?course=${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         setMaterials(data.materials || []);
@@ -449,7 +449,7 @@ export default function StudentCourseWorkspacePage() {
     setAssignmentsLoading(true);
     try {
       const emailQuery = user?.email ? `&studentEmail=${encodeURIComponent(user.email)}` : "";
-      const res = await fetch(`/backend/api/assignments?courseCode=${encodeURIComponent(courseCode)}${emailQuery}`);
+      const res = await authFetch(`/backend/api/assignments?courseCode=${encodeURIComponent(courseCode)}${emailQuery}`);
       if (res.ok) {
         const data = await res.json();
         setAssignments(data.assignments || []);
@@ -466,7 +466,7 @@ export default function StudentCourseWorkspacePage() {
     setIsClassTestsLoading(true);
     try {
       const emailQuery = user?.email ? `&studentEmail=${encodeURIComponent(user.email)}` : "";
-      const res = await fetch(`/backend/api/class-tests?courseCode=${encodeURIComponent(courseCode)}${emailQuery}`);
+      const res = await authFetch(`/backend/api/class-tests?courseCode=${encodeURIComponent(courseCode)}${emailQuery}`);
       if (res.ok) {
         const data = await res.json();
         setClassTests(data.classTests || []);
@@ -484,7 +484,7 @@ export default function StudentCourseWorkspacePage() {
     try {
       const emailQuery = user?.email ? `&studentEmail=${encodeURIComponent(user.email)}` : "";
       const idQuery = studentProfile?.studentId ? `&studentId=${encodeURIComponent(studentProfile.studentId)}` : "";
-      const res = await fetch(`/backend/api/class-tests/continuous-evaluation?courseCode=${encodeURIComponent(courseCode)}${emailQuery}${idQuery}`);
+      const res = await authFetch(`/backend/api/class-tests/continuous-evaluation?courseCode=${encodeURIComponent(courseCode)}${emailQuery}${idQuery}`);
       if (res.ok) {
         const data = await res.json();
         setContinuousEvaluation(data || null);
@@ -604,7 +604,7 @@ export default function StudentCourseWorkspacePage() {
       form.append("semester", String(studentProfile?.semester || course?.semesterNum || "7"));
 
       const assignmentId = submittingAssignment.id || submittingAssignment._id;
-      const res = await fetch(`/backend/api/assignments/${assignmentId}/submit`, {
+      const res = await authFetch(`/backend/api/assignments/${assignmentId}/submit`, {
         method: "POST",
         body: form,
       });
@@ -799,13 +799,13 @@ export default function StudentCourseWorkspacePage() {
             <span>Student Hub</span>
           </Link>
           <span className="text-slate-300 dark:text-slate-600">/</span>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 flex-wrap min-w-0 max-w-full">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
               Semester {currentSemesterNum} Course
             </span>
             <span className="text-slate-300 dark:text-slate-600">•</span>
             {/* Quick Course Switcher Dropdown */}
-            <div className="relative inline-block">
+            <div className="relative inline-block max-w-full min-w-0">
               <select
                 value={courseCode}
                 onChange={(e) => {
@@ -814,7 +814,7 @@ export default function StudentCourseWorkspacePage() {
                     router.push(`/dashboard/student/courses/${encodeURIComponent(targetCode)}`);
                   }
                 }}
-                className="appearance-none font-mono text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl px-3 py-1.5 pr-8 outline-none cursor-pointer hover:border-indigo-400 transition-colors"
+                className="appearance-none font-mono text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl px-3 py-1.5 pr-8 outline-none cursor-pointer hover:border-indigo-400 transition-colors max-w-full truncate"
               >
                 <option value={courseCode}>
                   {courseCode} • {course?.title || "Active Course"}
@@ -855,9 +855,9 @@ export default function StudentCourseWorkspacePage() {
       </div>
 
       {/* ── COURSE WORKSPACE HERO CARD ──────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-[2.5rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl text-slate-900 dark:text-white p-7 sm:p-9 shadow-sm border border-slate-200/90 dark:border-white/10 transition-colors">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/[0.05] dark:bg-indigo-600/15 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-sky-500/[0.04] dark:bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl sm:rounded-[2.5rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl text-slate-900 dark:text-white p-4 xs:p-5 sm:p-7 lg:p-9 shadow-sm border border-slate-200/90 dark:border-white/10 transition-colors">
+        <div className="absolute top-0 right-0 w-56 h-56 sm:w-96 sm:h-96 bg-indigo-500/[0.05] dark:bg-indigo-600/15 rounded-full blur-2xl sm:blur-3xl pointer-events-none -mr-20 -mt-20" />
+        <div className="absolute bottom-0 left-1/3 w-52 h-52 sm:w-80 sm:h-80 bg-sky-500/[0.04] dark:bg-sky-500/10 rounded-full blur-2xl sm:blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -898,9 +898,9 @@ export default function StudentCourseWorkspacePage() {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch gap-3 w-full lg:w-auto">
               {/* Attendance Status Banner */}
-              <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 space-y-2 min-w-[210px] shadow-xs">
+              <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 space-y-2 min-w-0 sm:min-w-[210px] shadow-xs flex-1">
                 <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                   <span className="font-bold">My Attendance Rate</span>
                   <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
@@ -943,7 +943,7 @@ export default function StudentCourseWorkspacePage() {
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleTabChange("continuous-evaluation"); }}
-                className="p-4 rounded-2xl bg-slate-50/90 hover:bg-slate-100/90 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/70 border border-slate-200/80 hover:border-indigo-300 dark:border-indigo-400/30 dark:hover:border-indigo-400/60 space-y-2 min-w-[220px] cursor-pointer transition group shadow-xs"
+                className="p-4 rounded-2xl bg-slate-50/90 hover:bg-slate-100/90 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/70 border border-slate-200/80 hover:border-indigo-300 dark:border-indigo-400/30 dark:hover:border-indigo-400/60 space-y-2 min-w-0 sm:min-w-[220px] cursor-pointer transition group shadow-xs flex-1"
                 title="Click to view detailed Continuous Assessment Breakdown"
               >
                 <div className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
@@ -991,7 +991,7 @@ export default function StudentCourseWorkspacePage() {
           </div>
 
           {/* Interactive Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-6 border-t border-slate-200/80 dark:border-white/10">
+          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 pt-5 sm:pt-6 border-t border-slate-200/80 dark:border-white/10">
             {/* Card 1: Notices */}
             <div
               onClick={() => handleTabChange("notices")}
@@ -1202,7 +1202,7 @@ export default function StudentCourseWorkspacePage() {
           TAB 1: COURSE NOTICES & ANNOUNCEMENTS
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "notices" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="flex items-center gap-2">
@@ -1272,7 +1272,7 @@ export default function StudentCourseWorkspacePage() {
           TAB 2: STUDY MATERIALS & LECTURES
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "materials" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="flex items-center gap-2">
@@ -1398,7 +1398,7 @@ export default function StudentCourseWorkspacePage() {
           TAB 3: CONTINUOUS TASKS, ASSIGNMENTS & MARKS
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "assignments" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="flex items-center gap-2">
@@ -1559,7 +1559,7 @@ export default function StudentCourseWorkspacePage() {
                       {/* Action / Grade Card */}
                       <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
                         {isGraded ? (
-                          <div className="text-right p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 min-w-[140px]">
+                          <div className="text-left md:text-right p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 w-full md:w-auto md:min-w-[140px]">
                             <span className="text-[10px] font-bold uppercase text-slate-400 block">Awarded Score</span>
                             <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
                               {sub.marks} <span className="text-xs font-semibold text-slate-400">/ {task.totalMarks || 20}</span>
@@ -1667,7 +1667,7 @@ export default function StudentCourseWorkspacePage() {
           TAB: CLASS TESTS (CT) & OFFLINE ASSESSMENT MARKS
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "class-tests" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="flex items-center gap-2">
@@ -1686,7 +1686,7 @@ export default function StudentCourseWorkspacePage() {
 
           {/* Student CT Benchmark Summary Cards */}
           {classTests.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
                 <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Tests Conducted
@@ -1828,7 +1828,7 @@ export default function StudentCourseWorkspacePage() {
                       </div>
 
                       {/* Student's Personal Result Card */}
-                      <div className="shrink-0 min-w-[200px]">
+                      <div className="w-full sm:w-auto shrink-0 sm:min-w-[200px]">
                         {isAbsent ? (
                           <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-right space-y-1">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 block">
@@ -1934,7 +1934,7 @@ export default function StudentCourseWorkspacePage() {
           TAB: CONTINUOUS ASSESSMENT EVALUATION (30% Sessional / 20% Theory)
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "continuous-evaluation" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-8 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 sm:space-y-8 transition-colors">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
@@ -2347,7 +2347,7 @@ export default function StudentCourseWorkspacePage() {
           TAB 4: MY ATTENDANCE & EXAM ELIGIBILITY
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "attendance" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="flex items-center gap-2">
@@ -2500,7 +2500,7 @@ export default function StudentCourseWorkspacePage() {
           TAB 5: ROUTINE SCHEDULE & TIMETABLE
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "schedule" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="flex items-center gap-2">
@@ -2672,8 +2672,8 @@ export default function StudentCourseWorkspacePage() {
           (Based on Academic Ordinances: Theoretical & Sessional)
           ════════════════════════════════════════════════════════════════ */}
       {showGradingSchemeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 overscroll-contain">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl sm:rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-2xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -2898,7 +2898,7 @@ export default function StudentCourseWorkspacePage() {
             aria-modal="true"
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
           >
-            <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-6 max-h-[90vh] overflow-y-auto overscroll-contain">
+            <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 sm:space-y-6 max-h-[90dvh] overflow-y-auto overscroll-contain">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">

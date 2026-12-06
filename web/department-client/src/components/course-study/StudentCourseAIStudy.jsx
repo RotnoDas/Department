@@ -32,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { apiFetch, getAuthToken } from "@/lib/api";
+import { apiFetch, authFetch, getAuthToken } from "@/lib/api";
 
 const DIFFICULTY_CONFIG = {
   Easy: {
@@ -162,7 +162,6 @@ export default function StudentCourseAIStudy({
     stopSpeech();
 
     try {
-      const token = await getAuthToken();
       const formData = new FormData();
       formData.append("courseCode", courseCode);
       formData.append("studentEmail", studentEmail);
@@ -176,11 +175,8 @@ export default function StudentCourseAIStudy({
         formData.append("rawText", rawText);
       }
 
-      const res = await fetch("/backend/api/ai-study/generate", {
+      const res = await authFetch("/backend/api/ai-study/generate", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
         body: formData,
       });
 
@@ -532,7 +528,9 @@ export default function StudentCourseAIStudy({
                   onClick={() => {
                     // Fetch the file as blob and set as selectedFile
                     toast.loading("Loading material document...", { id: "mat-load" });
-                    fetch(mat.fileUrl)
+                    const rawFileUrl = mat.fileUrl || mat.filePath || "";
+                    const resolvedMatUrl = rawFileUrl.startsWith("/uploads") ? `/backend${rawFileUrl}` : rawFileUrl;
+                    authFetch(resolvedMatUrl)
                       .then((r) => r.blob())
                       .then((blob) => {
                         const file = new File([blob], mat.title + ".pdf", { type: "application/pdf" });
@@ -933,7 +931,7 @@ export default function StudentCourseAIStudy({
                       </div>
 
                       {/* Options Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-9">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-0 sm:pl-9">
                         {q.options?.map((opt, optIdx) => {
                           const optionLetter = String.fromCharCode(65 + optIdx);
                           const isOptionSelected = selectedOpt === optIdx;

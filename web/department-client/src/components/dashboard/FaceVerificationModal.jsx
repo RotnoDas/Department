@@ -548,18 +548,18 @@ export default function FaceVerificationModal({
         onChange={handlePhotoUpload}
       />
 
-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl space-y-0 transition-all max-h-[92vh] overflow-y-auto overscroll-contain scrollbar-thin">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl space-y-0 transition-colors max-h-[92dvh] overflow-y-auto overscroll-contain scrollbar-thin">
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/40">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+        <div className="flex items-center justify-between gap-2 p-4 sm:p-5 border-b border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/40">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30 shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="min-w-0">
+              <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2 truncate">
                 <span>{purpose === "enroll" ? "Enroll Face Biometrics" : "Live Face Verification"}</span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
                 {purpose === "enroll"
                   ? "3-step face registration: Look Straight, Left, and Right"
                   : `${routine?.courseCode || "Class"} • Strict Anti-Cheat Attendance`}
@@ -818,27 +818,27 @@ export default function FaceVerificationModal({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="flex items-center justify-between p-5 border-t border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/40">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 p-4 sm:p-5 border-t border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/40">
           <button
             type="button"
             onClick={handleModalClose}
             disabled={isSubmitting}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-200 dark:hover:border-indigo-800/60 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
+            className="px-3.5 sm:px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-200 dark:hover:border-indigo-800/60 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
           >
             Cancel
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap justify-end flex-1 sm:flex-initial">
             {/* Photo fallback button */}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isCapturing || isSubmitting || !challenge || timeLeft <= 0}
-              className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition cursor-pointer flex items-center gap-1.5 border border-indigo-200/60 dark:border-indigo-800/60"
+              className="px-3 sm:px-3.5 py-2.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition cursor-pointer flex items-center gap-1.5 border border-indigo-200/60 dark:border-indigo-800/60"
               title="Upload an image file for this step"
             >
-              <UploadCloud className="w-4 h-4" />
-              <span className="hidden sm:inline">Upload Image</span>
+              <UploadCloud className="w-4 h-4 shrink-0" />
+              <span className="hidden xs:inline">Upload Image</span>
             </button>
 
             {/* Live Camera Capture Button */}
@@ -847,7 +847,7 @@ export default function FaceVerificationModal({
                 type="button"
                 onClick={handleCaptureCurrentStep}
                 disabled={cameraState !== "ready" || isCapturing || isSubmitting || !challenge || timeLeft <= 0}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-600/30 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 disabled:hover:scale-100"
+                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-600/30 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
               >
                 {isCapturing ? (
                   <>

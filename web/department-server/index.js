@@ -27,43 +27,91 @@ const resultRoutes = require('./routes/result.routes');
 const courseMessageRoutes = require('./routes/courseMessage.routes');
 const aiStudyRoutes = require('./routes/aiStudy.routes');
 const attendanceConfig = require('./config/attendance');
+const { verifyToken } = require('./middleware/auth');
+const {
+  securityHeaders,
+  createRateLimiter,
+  hasValidInternalProxySecret,
+  hardenUploadHeaders,
+} = require('./middleware/security');
 
 const path = require('path');
 const fs = require('fs');
 
 const app = express();
+app.disable('x-powered-by');
 const port = process.env.PORT || 5000;
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:3000";
+
+app.use(securityHeaders);
+
+const globalRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 350,
+  keyPrefix: 'api-global',
+  message: 'Too many requests from this IP. Please try again in a moment.',
+});
+app.use('/api', globalRateLimiter);
 
 // Ensure upload directories exist
 fs.mkdirSync(path.join(__dirname, 'uploads', 'notices'), { recursive: true });
 fs.mkdirSync(path.join(__dirname, 'uploads', 'assignments'), { recursive: true });
 fs.mkdirSync(path.join(__dirname, 'uploads', 'materials'), { recursive: true });
+fs.mkdirSync(path.join(__dirname, 'uploads', 'course-messages'), { recursive: true });
 
-const allowedOrigins = [
+const extraAllowedOrigins = String(process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const allowedOrigins = new Set([
   CLIENT_URL,
   "http://localhost:3000",
-  "http://127.0.0.1:3000"
-];
+  "http://127.0.0.1:3000",
+  "http://localhost:3001",
+  "http://127.0.0.1:3001",
+  ...extraAllowedOrigins,
+]);
 
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin) || origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:")) {
+    if (!origin || allowedOrigins.has(origin)) {
       callback(null, true);
     } else {
-      callback(null, true);
+      callback(null, false);
     }
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "x-internal-secret"]
+  allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+const largeMediaJsonParser = express.json({ limit: "25mb" });
+const standardJsonParser = express.json({ limit: "2mb" });
+app.use((req, res, next) => {
+  if (
+    req.path.startsWith('/api/face') ||
+    req.path.startsWith('/api/attendance/student/mark') ||
+    req.path.startsWith('/api/students/profile') ||
+    req.path.startsWith('/api/teachers/profile')
+  ) {
+    return largeMediaJsonParser(req, res, next);
+  }
+  return standardJsonParser(req, res, next);
+});
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
-// Static uploads (documents, images, audio announcements)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Static uploads (protected folders require valid user JWT or trusted Next.js server proxy)
+const requireUploadAuthForPrivateDirs = (req, res, next) => {
+  if (req.path.startsWith('/assignments') || req.path.startsWith('/course-messages')) {
+    if (hasValidInternalProxySecret(req)) {
+      return next();
+    }
+    return verifyToken(req, res, next);
+  }
+  return next();
+};
+app.use('/uploads', requireUploadAuthForPrivateDirs, hardenUploadHeaders, express.static(path.join(__dirname, 'uploads')));
 
 // ── MOUNT ROUTERS ─────────────────────────────────────────────
 // Auth routes (/api/me)
@@ -89,10 +137,10 @@ app.use('/api/courses', courseRoutes);
 
 // Academic Routines (/api/routines & aliases)
 app.use('/api/routines', routineRoutes);
-app.get('/api/admin/routine', routineRoutes.handleAdminGetRoutine);
-app.post('/api/admin/routine', routineRoutes.handleSaveRoutineSlot);
-app.get('/api/student/routine', routineRoutes.handleStudentGetRoutine);
-app.get('/api/teacher/routine', routineRoutes.handleTeacherGetRoutine);
+app.get('/api/admin/routine', verifyToken, routineRoutes.handleAdminGetRoutine);
+app.post('/api/admin/routine', verifyToken, routineRoutes.handleAdminSaveRoutineSlot);
+app.get('/api/student/routine', verifyToken, routineRoutes.handleStudentGetRoutine);
+app.get('/api/teacher/routine', verifyToken, routineRoutes.handleTeacherGetRoutine);
 
 // Smart Geofence Attendance (/api/attendance) and face enrollment (/api/face)
 app.use('/api/attendance', attendanceRoutes);

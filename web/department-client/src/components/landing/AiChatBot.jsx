@@ -519,10 +519,10 @@ Feel free to ask in **English** or **বাংলা**, or tap the 🎙️ **Mic
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 15, scale: 0.96 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className={`fixed z-[110] w-[92vw] sm:w-[410px] h-[580px] max-h-[82vh] rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden ${
-            isTop ? "top-20" : "bottom-24"
+          className={`fixed z-[110] left-3 right-3 sm:w-[400px] md:w-[410px] h-[min(580px,calc(100dvh-7rem))] max-h-[calc(100dvh-6rem)] rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden ${
+            isTop ? "top-20 sm:top-24" : "bottom-20 sm:bottom-24"
           } ${
-            isLeft ? "left-4 sm:left-8" : "right-4 sm:right-8"
+            isLeft ? "sm:right-auto sm:left-6 lg:left-8" : "sm:left-auto sm:right-6 lg:right-8"
           }`}
         >
           {/* Simple Clean Header */}

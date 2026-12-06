@@ -52,23 +52,31 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
+          const cleanEmail = String(user.email || "").toLowerCase().trim();
+          const adminAllowlist = String(process.env.ADMIN_EMAILS || "admin@cse.edu")
+            .split(",")
+            .map((e) => e.trim().toLowerCase())
+            .filter(Boolean);
+
           let role = "student";
-          
-          if (user.email.endsWith("@student.cse.edu")) {
-            role = "student";
-          } else if (user.email === "admin@cse.edu") {
+          if (adminAllowlist.includes(cleanEmail)) {
             role = "admin";
-          } else if (user.email.endsWith("@teacher.cse.edu") || (user.email.endsWith("@cse.edu") && !user.email.includes("student") && !user.email.includes("admin"))) {
+          } else if (
+            cleanEmail.endsWith("@teacher.cse.edu") ||
+            (cleanEmail.endsWith("@cse.edu") && !cleanEmail.includes("student") && !cleanEmail.includes("admin"))
+          ) {
             role = "teacher";
           }
 
-          const status = (role === "student" || role === "teacher") ? "pending" : "approved";
+          const status = role === "admin" ? "approved" : "pending";
 
+          // Never trust client-supplied role or approval status during self-service sign-up.
           return {
             data: {
               ...user,
-              role: user.role || role,
-              status: user.status || status,
+              email: cleanEmail,
+              role,
+              status,
             },
           };
         },

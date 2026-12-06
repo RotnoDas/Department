@@ -6,6 +6,9 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { requireTeacher, resolveCallerAuthority } = require('../middleware/roles');
+const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
 
 const router = express.Router();
 
@@ -30,6 +33,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
+  fileFilter: createSafeFileFilter(),
   limits: {
     fileSize: 100 * 1024 * 1024, // 100 MB max per file
     files: 12,
@@ -89,7 +93,7 @@ router.get('/', async (req, res) => {
 
     const query = {};
     if (search && search.trim()) {
-      const s = search.trim();
+      const s = escapeRegex(search.trim());
       query.$or = [
         { title: { $regex: s, $options: 'i' } },
         { content: { $regex: s, $options: 'i' } },
@@ -141,6 +145,7 @@ router.get('/', async (req, res) => {
       
       const isCourseNotice = n.noticeType === 'course' || Boolean(n.courseCode);
 
+      const hasAuthHeader = Boolean(req.headers.authorization && req.headers.authorization.startsWith('Bearer '));
       return {
         ...n,
         id: n._id.toString(),
@@ -151,8 +156,8 @@ router.get('/', async (req, res) => {
         semester: n.semester || null,
         authorName: n.authorName || n.author?.name || (isCourseNotice ? 'Course Teacher' : 'Department Admin'),
         authorRole: n.authorRole || (isCourseNotice ? 'teacher' : 'admin'),
-        authorEmail: n.authorEmail || n.teacherEmail || null,
-        teacherEmail: n.teacherEmail || n.authorEmail || null,
+        authorEmail: hasAuthHeader ? (n.authorEmail || n.teacherEmail || null) : null,
+        teacherEmail: hasAuthHeader ? (n.teacherEmail || n.authorEmail || null) : null,
         category: n.category || (isCourseNotice ? 'Course Notice' : 'General'),
         priority: n.priority || 'normal',
       };
@@ -191,8 +196,8 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /api/notices - Create new notice for all members (with optional file and audio message)
-router.post('/', (req, res) => {
+// POST /api/notices - Create new notice (Teachers & Admins only)
+router.post('/', verifyToken, requireTeacher, (req, res) => {
   noticeUpload(req, res, async (uploadErr) => {
     if (uploadErr) {
       console.error('[POST /api/notices] Multer error:', uploadErr);
@@ -288,8 +293,8 @@ router.post('/', (req, res) => {
   });
 });
 
-// PUT /api/notices/:id - Admin edits existing notice
-router.put('/:id', (req, res) => {
+// PUT /api/notices/:id - Edit existing notice (Admins or notice author)
+router.put('/:id', verifyToken, requireTeacher, (req, res) => {
   noticeUpload(req, res, async (uploadErr) => {
     if (uploadErr) {
       return res.status(400).json({ success: false, error: uploadErr.message });
@@ -305,6 +310,12 @@ router.put('/:id', (req, res) => {
       const existing = await notices.findOne({ _id: new ObjectId(id) });
       if (!existing) {
         return res.status(404).json({ success: false, error: 'Notice not found.' });
+      }
+
+      const authority = await resolveCallerAuthority(req);
+      const authorEmail = String(existing.authorEmail || existing.teacherEmail || '').toLowerCase();
+      if (!authority.isAdmin && authorEmail && authorEmail !== authority.email) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Only admins or the notice author can edit this notice.' });
       }
 
       const {
@@ -416,8 +427,8 @@ router.put('/:id', (req, res) => {
   });
 });
 
-// DELETE /api/notices/:id - Delete notice and all attached files from disk
-router.delete('/:id', async (req, res) => {
+// DELETE /api/notices/:id - Delete notice and all attached files from disk (Admins or notice author)
+router.delete('/:id', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { notices } = getCollections();
     const { id } = req.params;
@@ -428,6 +439,12 @@ router.delete('/:id', async (req, res) => {
     const notice = await notices.findOne({ _id: new ObjectId(id) });
     if (!notice) {
       return res.status(404).json({ success: false, error: 'Notice not found.' });
+    }
+
+    const authority = await resolveCallerAuthority(req);
+    const authorEmail = String(notice.authorEmail || notice.teacherEmail || '').toLowerCase();
+    if (!authority.isAdmin && authorEmail && authorEmail !== authority.email) {
+      return res.status(403).json({ success: false, error: 'Forbidden: Only admins or the notice author can delete this notice.' });
     }
 
     // Unlink all attachments from disk

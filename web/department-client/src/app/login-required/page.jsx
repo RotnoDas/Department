@@ -62,28 +62,28 @@ function LoginRequiredContent() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 flex flex-col justify-between relative overflow-hidden transition-colors duration-300">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 flex flex-col justify-between relative overflow-x-clip transition-colors duration-300">
       {/* Background dynamic blur gradients */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 backdrop-blur-[2px]">
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90">
         <div className="absolute -top-[20%] -left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
-          <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-800 blur-[150px] animate-blob" />
+          <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-800 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu" />
         </div>
         <div className="absolute top-[10%] -right-[10%] h-[60%] w-[60%] opacity-30 dark:opacity-15">
-          <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-800 blur-[150px] animate-blob" style={{ animationDelay: "2s" }} />
+          <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-800 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu" style={{ animationDelay: "2s" }} />
         </div>
       </div>
 
       {/* Top Bar */}
-      <header className="relative z-10 mx-auto max-w-6xl w-full px-6 py-6 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/30">
+      <header className="relative z-10 mx-auto max-w-6xl w-full px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-between gap-3">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/30 shrink-0">
             <GraduationCap className="w-5 h-5" />
           </div>
-          <div>
-            <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white block leading-none">
+          <div className="min-w-0">
+            <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white block leading-none truncate">
               PUST CSE Portal
             </span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-none mt-1 block">
+            <span className="text-[9.5px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-none mt-1 block truncate">
               Pabna University of Science and Technology
             </span>
           </div>
@@ -92,21 +92,21 @@ function LoginRequiredContent() {
       </header>
 
       {/* Main Content Card */}
-      <main className="relative z-10 mx-auto max-w-3xl w-full px-4 sm:px-6 py-8 my-auto">
-        <div className="rounded-[2.5rem] bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-2xl p-6 sm:p-10 space-y-8">
+      <main className="relative z-10 mx-auto max-w-3xl w-full px-3 sm:px-6 py-6 sm:py-8 my-auto">
+        <div className="rounded-3xl sm:rounded-[2.5rem] bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-2xl p-5 sm:p-8 lg:p-10 space-y-6 sm:space-y-8">
           
           {/* Header Banner */}
           <div className="text-center space-y-3">
-            <div className="inline-flex p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 shadow-inner">
-              <Lock className="w-7 h-7" />
+            <div className="inline-flex p-3 sm:p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 shadow-inner">
+              <Lock className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                <ShieldAlert className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                 Access Restricted • Login Required
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                 Authentication Required for {portalName}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">

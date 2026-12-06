@@ -144,20 +144,20 @@ export function CollapsibleCard({
   isCollapsed,
   onToggle,
   children,
-  className = "p-7 sm:p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6",
+  className = "p-4 sm:p-6 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6",
 }) {
   return (
     <div id={id} className={className}>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-white/10">
-        <div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 pb-3 border-b border-slate-100 dark:border-white/10">
+        <div className="min-w-0">
           {badge && (
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
               {Icon && <Icon className="w-3.5 h-3.5 text-indigo-500" />}
               <span>{badge}</span>
             </div>
           )}
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            {!badge && Icon && <Icon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />}
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            {!badge && Icon && <Icon className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
             <span>{title}</span>
           </h2>
           {subtitle && (

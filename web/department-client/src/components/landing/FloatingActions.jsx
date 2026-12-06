@@ -32,18 +32,26 @@ export function FloatingActions() {
     }
   }, []);
 
-  // Scroll to Top visibility tracker
+  // Scroll to Top visibility tracker (passive + change-guarded to prevent per-frame React re-renders)
   useEffect(() => {
+    let rafId = null;
     const toggleVisibility = () => {
-      if (window.scrollY > 400) {
-        setIsScrollVisible(true);
-      } else {
-        setIsScrollVisible(false);
-      }
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        const shouldShow = window.scrollY > 400;
+        setIsScrollVisible((prev) => (prev === shouldShow ? prev : shouldShow));
+      });
     };
 
-    window.addEventListener("scroll", toggleVisibility);
-    return () => window.removeEventListener("scroll", toggleVisibility);
+    toggleVisibility();
+    window.addEventListener("scroll", toggleVisibility, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", toggleVisibility);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, []);
 
   const scrollToTop = () => {
@@ -140,16 +148,17 @@ export function FloatingActions() {
             initial={{ opacity: 0, y: 20, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.8 }}
-            transition={{ duration: 0.3 }}
-            className="fixed bottom-28 right-6 md:right-8 z-[90] pointer-events-auto"
+            transition={{ duration: 0.25 }}
+            className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 lg:bottom-28 lg:right-8 z-[90] pointer-events-auto"
           >
             <button
               onClick={scrollToTop}
               title="Scroll to top"
-              className="relative flex items-center justify-center h-11 w-11 rounded-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-2xl border border-indigo-100 dark:border-slate-700 shadow-[0_8px_25px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_35px_rgba(99,102,241,0.35)] hover:border-indigo-500/50 transition-all duration-300 hover:-translate-y-1 overflow-hidden cursor-pointer group"
+              aria-label="Scroll to top"
+              className="relative flex items-center justify-center h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-2xl border border-indigo-100 dark:border-slate-700 shadow-[0_8px_25px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_35px_rgba(99,102,241,0.35)] hover:border-indigo-500/50 transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-1 overflow-hidden cursor-pointer group"
             >
               <div className="absolute inset-0 bg-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <ArrowUp className="relative z-10 h-5 w-5 text-slate-600 dark:text-slate-300 group-hover:text-white transition-colors duration-300" strokeWidth={2.5} />
+              <ArrowUp className="relative z-10 h-4.5 w-4.5 sm:h-5 sm:w-5 text-slate-600 dark:text-slate-300 group-hover:text-white transition-colors duration-300" strokeWidth={2.5} />
             </button>
           </motion.div>
         )}
@@ -166,15 +175,15 @@ export function FloatingActions() {
         onDragStart={handleDragStart}
         onDrag={handleDrag}
         onDragEnd={handleDragEnd}
-        whileDrag={{ scale: 1.12, cursor: "grabbing" }}
-        className="fixed bottom-8 right-6 md:right-8 z-[100] touch-none select-none pointer-events-auto group"
+        whileDrag={{ scale: 1.1, cursor: "grabbing" }}
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 lg:bottom-8 lg:right-8 z-[100] touch-none select-none pointer-events-auto group will-change-transform"
       >
-        {/* Floating Hover Tooltip (shown only when chat is closed and not dragging) */}
+        {/* Floating Hover Tooltip (desktop pointer only, prevents sticky hover on mobile tap) */}
         {!isChatOpen && (
           <div
-            className={`absolute top-1/2 -translate-y-1/2 ${
+            className={`hidden sm:flex absolute top-1/2 -translate-y-1/2 ${
               isLeft ? "left-full ml-3" : "right-full mr-3"
-            } px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white text-xs font-medium shadow-lg border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none whitespace-nowrap flex items-center gap-1.5 z-50`}
+            } px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white text-xs font-medium shadow-lg border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap items-center gap-1.5 z-50`}
           >
             <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             <span>CSE AI Assistant</span>
@@ -197,11 +206,12 @@ export function FloatingActions() {
               ? { duration: 0.2 }
               : { repeat: Infinity, duration: 3, ease: "easeInOut" }
           }
+          className="will-change-transform"
         >
           <button
             onClick={handleCircleClick}
             aria-label={isChatOpen ? "Close AI chat assistant" : "Open AI chat assistant (Draggable)"}
-            className={`relative flex items-center justify-center h-16 w-16 rounded-full transition-all duration-300 ${
+            className={`relative flex items-center justify-center h-13 w-13 sm:h-15 sm:w-15 lg:h-16 lg:w-16 rounded-full transition-[background-color,box-shadow,transform] duration-300 ${
               isChatOpen
                 ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl cursor-pointer hover:scale-105"
                 : "bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-600/30 text-white cursor-grab active:cursor-grabbing hover:scale-105"
@@ -221,7 +231,7 @@ export function FloatingActions() {
                   exit={{ rotate: 90, opacity: 0 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <X className="h-7 w-7" />
+                  <X className="h-6 w-6 sm:h-7 sm:w-7" />
                 </motion.div>
               ) : (
                 <motion.div
@@ -232,7 +242,7 @@ export function FloatingActions() {
                   transition={{ duration: 0.2 }}
                   className="relative z-10 flex items-center justify-center"
                 >
-                  <Bot className="h-7 w-7" />
+                  <Bot className="h-6 w-6 sm:h-7 sm:w-7" />
                 </motion.div>
               )}
             </AnimatePresence>

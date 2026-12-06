@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { authFetch } from "@/lib/api";
 import Loading from "@/components/common/Loading";
 
 export default function DashboardRedirect() {
@@ -19,8 +20,7 @@ export default function DashboardRedirect() {
         if (role === "admin" || email === "admin@cse.edu" || email.includes("admin")) {
           router.push("/dashboard/admin");
         } else if (role === "teacher" || email.endsWith("@teacher.cse.edu") || (email.endsWith("@cse.edu") && !email.includes("student") && !email.includes("admin"))) {
-          const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
-          fetch(`${serverUrl}/api/teachers/email/${email}`)
+          authFetch(`/api/teachers/email/${encodeURIComponent(email)}`)
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
               if (data?.status === "pending") {
@@ -35,8 +35,7 @@ export default function DashboardRedirect() {
               router.push("/dashboard/teacher");
             });
         } else {
-          const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
-          fetch(`${serverUrl}/api/students/email/${email}`)
+          authFetch(`/api/students/email/${encodeURIComponent(email)}`)
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
               if (data?.status === "pending") {

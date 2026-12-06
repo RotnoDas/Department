@@ -4,7 +4,8 @@ const express = require('express');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
 const { verifyToken } = require('../middleware/auth');
-const { requireStudent, requireAdmin, noStore } = require('../middleware/roles');
+const { requireStudent, requireAdmin, resolveCallerAuthority, noStore } = require('../middleware/roles');
+const { escapeRegex } = require('../middleware/security');
 const { SEMESTER_COURSES, SEMESTER_LABELS } = require('../data/courses');
 const { adminEmails } = require('../config/attendance');
 const { calculateAcademicTrajectory, fetchWebsiteLearningContext, generateAIEvaluation, answerAcademicQuestion, generateDynamicEnglishGuidance } = require('../services/aiAdvisor.service');
@@ -268,9 +269,10 @@ function checkIsAdmin(req) {
 router.get('/student/my-results', verifyToken, async (req, res) => {
   try {
     const { students, results } = getCollections();
-    const userEmail = (req.user?.email || '').trim().toLowerCase();
-    const userId = req.user?.sub ? String(req.user.sub) : null;
-    const isAdmin = checkIsAdmin(req);
+    const authority = await resolveCallerAuthority(req);
+    const userEmail = authority.email;
+    const userId = authority.userId;
+    const isAdmin = authority.isAdmin;
 
     let student = null;
     if (isAdmin && req.query.studentId) {
@@ -394,9 +396,10 @@ router.get('/student/my-results', verifyToken, async (req, res) => {
 router.get('/student/ai-forecast', verifyToken, async (req, res) => {
   try {
     const { students, results } = getCollections();
-    const userEmail = (req.user?.email || '').trim().toLowerCase();
-    const userId = req.user?.sub ? String(req.user.sub) : null;
-    const isAdmin = checkIsAdmin(req);
+    const authority = await resolveCallerAuthority(req);
+    const userEmail = authority.email;
+    const userId = authority.userId;
+    const isAdmin = authority.isAdmin;
 
     let student = null;
     if (isAdmin && req.query.studentId) {
@@ -467,9 +470,10 @@ router.post('/student/ai-coach-chat', verifyToken, async (req, res) => {
   try {
     const collections = getCollections();
     const { students, results } = collections;
-    const userEmail = (req.user?.email || '').trim().toLowerCase();
-    const userId = req.user?.sub ? String(req.user.sub) : null;
-    const isAdmin = checkIsAdmin(req);
+    const authority = await resolveCallerAuthority(req);
+    const userEmail = authority.email;
+    const userId = authority.userId;
+    const isAdmin = authority.isAdmin;
     let payload = req.body || {};
     if (typeof payload === 'string') {
       try { payload = JSON.parse(payload); } catch (_) {}
@@ -537,9 +541,10 @@ router.post('/student/ai-coach-chat', verifyToken, async (req, res) => {
 router.post('/student/generate-guidance', verifyToken, async (req, res) => {
   try {
     const { students, results } = getCollections();
-    const userEmail = (req.user?.email || '').trim().toLowerCase();
-    const userId = req.user?.sub ? String(req.user.sub) : null;
-    const isAdmin = checkIsAdmin(req);
+    const authority = await resolveCallerAuthority(req);
+    const userEmail = authority.email;
+    const userId = authority.userId;
+    const isAdmin = authority.isAdmin;
 
     let payload = req.body || {};
     if (typeof payload === 'string') {
@@ -597,11 +602,8 @@ router.post('/student/generate-guidance', verifyToken, async (req, res) => {
 
 // ── GET /api/results/admin/courses-template ───────────────────────
 // Fetch standard curriculum courses for a given semester to auto-populate result entry form
-router.get('/admin/courses-template', verifyToken, async (req, res) => {
+router.get('/admin/courses-template', verifyToken, requireAdmin, async (req, res) => {
   try {
-    if (!checkIsAdmin(req)) {
-      return res.status(403).json({ error: 'Administrator access required.', code: 'FORBIDDEN' });
-    }
 
     const semester = parseInt(req.query.semester, 10) || 1;
     const list = SEMESTER_COURSES[semester] || [];
@@ -632,11 +634,8 @@ router.get('/admin/courses-template', verifyToken, async (req, res) => {
 
 // ── GET /api/results/admin/student-ca-metrics ──────────────────────
 // Auto-fetch continuous assessment (CA) marks and attendance percentage for a student in a semester
-router.get('/admin/student-ca-metrics', verifyToken, async (req, res) => {
+router.get('/admin/student-ca-metrics', verifyToken, requireAdmin, async (req, res) => {
   try {
-    if (!checkIsAdmin(req)) {
-      return res.status(403).json({ error: 'Administrator access required.', code: 'FORBIDDEN' });
-    }
 
     const { studentId, semester } = req.query;
     if (!studentId) {
@@ -766,11 +765,8 @@ router.get('/admin/student-ca-metrics', verifyToken, async (req, res) => {
 
 // ── GET /api/results/admin/list ───────────────────────────────────
 // Admin lists all student semester results with search and filtering
-router.get('/admin/list', verifyToken, async (req, res) => {
+router.get('/admin/list', verifyToken, requireAdmin, async (req, res) => {
   try {
-    if (!checkIsAdmin(req)) {
-      return res.status(403).json({ error: 'Administrator access required.', code: 'FORBIDDEN' });
-    }
 
     const { results, students } = getCollections();
     const { semester, session, search, studentId } = req.query;
@@ -872,11 +868,8 @@ router.get('/admin/list', verifyToken, async (req, res) => {
 
 // ── GET /api/results/admin/student/:studentId ─────────────────────
 // Admin gets all semester records for a specific student
-router.get('/admin/student/:studentId', verifyToken, async (req, res) => {
+router.get('/admin/student/:studentId', verifyToken, requireAdmin, async (req, res) => {
   try {
-    if (!checkIsAdmin(req)) {
-      return res.status(403).json({ error: 'Administrator access required.', code: 'FORBIDDEN' });
-    }
 
     const { results, students } = getCollections();
     const studentId = String(req.params.studentId).trim();
@@ -900,11 +893,8 @@ router.get('/admin/student/:studentId', verifyToken, async (req, res) => {
 
 // ── POST /api/results/admin/save ──────────────────────────────────
 // Admin fills or edits a semester result
-router.post('/admin/save', verifyToken, async (req, res) => {
+router.post('/admin/save', verifyToken, requireAdmin, async (req, res) => {
   try {
-    if (!checkIsAdmin(req)) {
-      return res.status(403).json({ error: 'Administrator access required. Only admins can fill or edit results.', code: 'FORBIDDEN' });
-    }
 
     const { results, students } = getCollections();
     const {
@@ -996,11 +986,8 @@ router.post('/admin/save', verifyToken, async (req, res) => {
 
 // ── DELETE /api/results/admin/:id ─────────────────────────────────
 // Admin deletes a semester result
-router.delete('/admin/:id', verifyToken, async (req, res) => {
+router.delete('/admin/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
-    if (!checkIsAdmin(req)) {
-      return res.status(403).json({ error: 'Administrator access required.', code: 'FORBIDDEN' });
-    }
 
     const { results } = getCollections();
     const resultId = req.params.id;
@@ -1035,11 +1022,8 @@ router.delete('/admin/:id', verifyToken, async (req, res) => {
 
 // ── POST /api/results/admin/seed-variations ────────────────────────
 // Admin populates or refreshes realistic varied semester results across students
-router.post('/admin/seed-variations', verifyToken, async (req, res) => {
+router.post('/admin/seed-variations', verifyToken, requireAdmin, async (req, res) => {
   try {
-    if (!checkIsAdmin(req)) {
-      return res.status(403).json({ error: 'Administrator access required.', code: 'FORBIDDEN' });
-    }
 
     const { seedRealisticResults } = require('../utils/seedResultsVariation');
     const targetSession = req.body?.session || null;

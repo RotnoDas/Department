@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { auth } from "@/lib/auth";
 
 // Comprehensive, 100% accurate knowledge base of the PUST CSE Department & Web Platform
 const SYSTEM_INSTRUCTION = `You are the official Academic & Support AI Assistant of the Department of Computer Science & Engineering (CSE) at Pabna University of Science and Technology (PUST) (https://cse.pust.ac.bd).
@@ -689,7 +690,9 @@ ${
 
 export async function POST(req) {
   try {
-    const { message, history = [], userEmail = null } = await req.json();
+    const body = await req.json();
+    const message = typeof body?.message === "string" ? body.message.slice(0, 4000) : "";
+    const history = Array.isArray(body?.history) ? body.history : [];
 
     if (!message || !message.trim()) {
       return NextResponse.json(
@@ -698,9 +701,18 @@ export async function POST(req) {
       );
     }
 
+    // Verify caller identity strictly via Better Auth server session (never trust client userEmail)
+    let authenticatedEmail = null;
+    try {
+      const session = await auth.api.getSession({ headers: req.headers });
+      authenticatedEmail = session?.user?.email ? String(session.user.email).trim().toLowerCase() : null;
+    } catch {
+      authenticatedEmail = null;
+    }
+
     const apiKey = process.env.GEMINI_API_KEY;
     const isBangla = isBengaliText(message);
-    const { directMultivisionalReply, livePromptAddendum } = await buildLiveDatabaseContext(message, userEmail);
+    const { directMultivisionalReply, livePromptAddendum } = await buildLiveDatabaseContext(message, authenticatedEmail);
 
     // If we matched an exact student semester result query from MongoDB, return the rich multivisional breakdown immediately
     if (directMultivisionalReply) {
@@ -751,7 +763,7 @@ export async function POST(req) {
       for (const model of modelsToTry) {
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 3500);
+          const timeoutId = setTimeout(() => controller.abort(), 12000);
 
           const geminiRes = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,

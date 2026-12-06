@@ -112,17 +112,17 @@ const RegisterPage = () => {
         const isTeacher = registeredData.role === "teacher" || registeredData.email.endsWith("@teacher.cse.edu");
 
         return (
-            <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans selection:bg-emerald-100 dark:selection:bg-emerald-900/40 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors duration-300">
+            <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-x-clip font-sans selection:bg-emerald-100 dark:selection:bg-emerald-900/40 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors duration-300">
                 {/* Background Dynamic Blur Gradients */}
-                <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 backdrop-blur-[2px] transition-colors duration-300">
+                <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 transition-colors duration-300">
                     <div className="absolute -top-[20%] -left-[10%] h-[70%] w-[70%] opacity-40 dark:opacity-20">
-                        <div className="w-full h-full rounded-full bg-emerald-200 dark:bg-emerald-800 blur-[150px] animate-blob"></div>
+                        <div className="w-full h-full rounded-full bg-emerald-200 dark:bg-emerald-800 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu"></div>
                     </div>
                     <div className="absolute top-[10%] -right-[10%] h-[60%] w-[60%] opacity-40 dark:opacity-20">
-                        <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[150px] animate-blob" style={{ animationDelay: '2s' }}></div>
+                        <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu" style={{ animationDelay: '2s' }}></div>
                     </div>
-                    <div className="absolute -bottom-[20%] left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
-                        <div className="w-full h-full rounded-full bg-amber-200 dark:bg-amber-800 blur-[150px] animate-blob" style={{ animationDelay: '4s' }}></div>
+                    <div className="hidden sm:block absolute -bottom-[20%] left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
+                        <div className="w-full h-full rounded-full bg-amber-200 dark:bg-amber-800 blur-[110px] lg:blur-[140px] animate-blob transform-gpu" style={{ animationDelay: '4s' }}></div>
                     </div>
                 </div>
 
@@ -142,7 +142,7 @@ const RegisterPage = () => {
 
                 {/* Main Success Card */}
                 <div className="w-full max-w-xl relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700 pb-8">
-                    <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-3xl p-8 sm:p-12 rounded-[2.5rem] border border-white/80 dark:border-white/10 shadow-[0_30px_60px_-15px_rgba(16,185,129,0.25)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.8)] text-center transition-colors duration-300">
+                    <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-3xl p-6 sm:p-10 lg:p-12 rounded-3xl sm:rounded-[2.5rem] border border-white/80 dark:border-white/10 shadow-[0_30px_60px_-15px_rgba(16,185,129,0.25)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.8)] text-center transition-colors duration-300">
                         
                         {/* Success Icon Badge */}
                         <div className="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-[2rem] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-500 dark:text-emerald-400 shadow-xl shadow-emerald-500/20 ring-1 ring-emerald-200/60 dark:ring-emerald-800/60 transition-transform duration-500 hover:scale-105">
@@ -261,17 +261,17 @@ const RegisterPage = () => {
     }
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-300">
+        <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-x-clip font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-300">
             {/* Background Dynamic Blur Gradients matching Landing Page */}
-            <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 backdrop-blur-[2px] transition-colors duration-300">
+            <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 transition-colors duration-300">
                 <div className="absolute -top-[20%] -left-[10%] h-[70%] w-[70%] opacity-40 dark:opacity-20">
-                    <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[150px] animate-blob"></div>
+                    <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu"></div>
                 </div>
                 <div className="absolute top-[10%] -right-[10%] h-[60%] w-[60%] opacity-40 dark:opacity-20">
-                    <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-700 blur-[150px] animate-blob" style={{animationDelay: '2s'}}></div>
+                    <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-700 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu" style={{animationDelay: '2s'}}></div>
                 </div>
-                <div className="absolute -bottom-[20%] left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
-                    <div className="w-full h-full rounded-full bg-purple-200 dark:bg-purple-800 blur-[150px] animate-blob" style={{animationDelay: '4s'}}></div>
+                <div className="hidden sm:block absolute -bottom-[20%] left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
+                    <div className="w-full h-full rounded-full bg-purple-200 dark:bg-purple-800 blur-[110px] lg:blur-[140px] animate-blob transform-gpu" style={{animationDelay: '4s'}}></div>
                 </div>
             </div>
 
@@ -288,36 +288,36 @@ const RegisterPage = () => {
                 </div>
             </div>
 
-            <div className="w-full max-w-2xl relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700 pb-10">
+            <div className="w-full max-w-2xl relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700 pb-8 sm:pb-10">
                 
                 {/* Header Section */}
-                <div className="text-center mb-8">
-                    <div className={`mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-white dark:bg-slate-900 shadow-[0_0_40px_-10px_rgba(79,70,229,0.3)] dark:shadow-[0_0_40px_-10px_rgba(99,102,241,0.2)] ring-1 ring-slate-100 dark:ring-white/10 transform transition-transform hover:scale-105 hover:rotate-3 duration-500 ${
+                <div className="text-center mb-6 sm:mb-8">
+                    <div className={`mx-auto mb-4 sm:mb-6 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 shadow-[0_0_40px_-10px_rgba(79,70,229,0.3)] dark:shadow-[0_0_40px_-10px_rgba(99,102,241,0.2)] ring-1 ring-slate-100 dark:ring-white/10 transform transition-transform hover:scale-105 hover:rotate-3 duration-500 ${
                         derivedRole === 'student' ? 'text-indigo-600 dark:text-indigo-400' : 
                         derivedRole === 'teacher' ? 'text-sky-500 dark:text-sky-400' : 
                         'text-slate-800 dark:text-slate-100'
                     }`}>
-                        {derivedRole === 'student' ? <GraduationCap className="h-8 w-8 animate-in zoom-in" strokeWidth={2.5} /> :
-                         derivedRole === 'teacher' ? <Presentation className="h-8 w-8 animate-in zoom-in" strokeWidth={2.5} /> :
-                         <UserPlus className="h-8 w-8 animate-in zoom-in" strokeWidth={2.5} />}
+                        {derivedRole === 'student' ? <GraduationCap className="h-7 w-7 sm:h-8 sm:w-8 animate-in zoom-in" strokeWidth={2.5} /> :
+                         derivedRole === 'teacher' ? <Presentation className="h-7 w-7 sm:h-8 sm:w-8 animate-in zoom-in" strokeWidth={2.5} /> :
+                         <UserPlus className="h-7 w-7 sm:h-8 sm:w-8 animate-in zoom-in" strokeWidth={2.5} />}
                     </div>
-                    <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-500 dark:from-indigo-400 dark:to-purple-400">
                             {derivedRole === 'student' ? "Student Registration" : 
                              derivedRole === 'teacher' ? "Faculty Registration" : 
                              "Create an Account"}
                         </span>
                     </h1>
-                    <p className="mt-2 text-sm font-medium text-slate-500 dark:text-slate-400">
+                    <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
                         {derivedRole ? `Complete your ${derivedRole} profile below` : "Enter your email to automatically determine your role"}
                     </p>
                 </div>
 
-                <div className="bg-white/70 dark:bg-slate-900/80 backdrop-blur-3xl p-8 sm:p-12 rounded-[2.5rem] border border-white/80 dark:border-white/10 shadow-[0_30px_60px_-15px_rgba(79,70,229,0.3)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.7)] transition-colors duration-300">
-                    <form onSubmit={onSubmit} className="flex flex-col gap-6">
+                <div className="bg-white/70 dark:bg-slate-900/80 backdrop-blur-3xl p-5 sm:p-8 lg:p-12 rounded-3xl sm:rounded-[2.5rem] border border-white/80 dark:border-white/10 shadow-[0_30px_60px_-15px_rgba(79,70,229,0.3)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.7)] transition-colors duration-300">
+                    <form onSubmit={onSubmit} className="flex flex-col gap-5 sm:gap-6">
                         
                         {/* BASE FIELDS */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 w-full">
                             <div className="flex flex-col gap-1.5 w-full">
                                 <label className="font-semibold text-slate-700 dark:text-slate-200 text-sm">Full Name</label>
                                 <div className="relative">

@@ -9,7 +9,7 @@ const FEATURES = [
     description: "Automated grading, CGPA prediction, and instant transcripts flawlessly.",
     icon: <BrainCircuit className="h-6 w-6 text-white" />,
     iconWrapper: "bg-white/20 border-white/20",
-    colSpan: "md:col-span-2 lg:col-span-2",
+    colSpan: "sm:col-span-2 lg:col-span-2",
     bgClass: "bg-gradient-to-br from-indigo-600 to-purple-600",
     textClass: "text-white",
     descClass: "text-indigo-100",
@@ -19,10 +19,12 @@ const FEATURES = [
         {[40, 65, 45, 80, 55, 90, 70, 100].map((h, i) => (
           <motion.div 
             key={i} 
-            initial={{ height: 0 }}
-            whileInView={{ height: `${h}%` }}
-            transition={{ duration: 1, delay: i * 0.1 }}
-            className={`w-full rounded-t-sm ${i % 2 === 0 ? 'bg-white/40' : 'bg-white/70'}`}
+            initial={{ scaleY: 0 }}
+            whileInView={{ scaleY: 1 }}
+            viewport={{ once: true, margin: "-30px" }}
+            transition={{ duration: 0.7, delay: i * 0.06, ease: "easeOut" }}
+            style={{ height: `${h}%` }}
+            className={`w-full origin-bottom rounded-t-sm ${i % 2 === 0 ? 'bg-white/40' : 'bg-white/70'}`}
           ></motion.div>
         ))}
       </div>
@@ -93,7 +95,7 @@ const FEATURES = [
     borderClass: "border-white dark:border-white/10",
     visual: (
       <div className="mt-4 h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-         <motion.div initial={{ width: 0 }} whileInView={{ width: '100%' }} transition={{ duration: 1.5 }} className="h-full bg-emerald-400"></motion.div>
+         <motion.div initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.9, ease: "easeOut" }} className="h-full w-full origin-left bg-emerald-400"></motion.div>
       </div>
     )
   },
@@ -102,7 +104,7 @@ const FEATURES = [
     description: "Automated seat planning algorithms for midterms and finals.",
     icon: <LayoutGrid className="h-6 w-6 text-amber-500" />,
     iconWrapper: "bg-white/50 dark:bg-amber-950/80 border-amber-200/50 dark:border-amber-800/40",
-    colSpan: "md:col-span-2 lg:col-span-2",
+    colSpan: "sm:col-span-2 lg:col-span-2",
     bgClass: "bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30",
     textClass: "text-amber-900 dark:text-amber-200",
     descClass: "text-amber-700/70 dark:text-amber-300/70",
@@ -119,13 +121,13 @@ const FEATURES = [
 
 export function CoreFeatures() {
   return (
-    <div id="features" className="py-16 relative z-10 scroll-mt-24">
-      <div className="space-y-2 text-center mb-10">
+    <div id="features" className="py-10 sm:py-14 lg:py-16 relative z-10 scroll-mt-24">
+      <div className="space-y-2 text-center mb-8 sm:mb-10 px-2">
         <motion.h2 
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-[10px] font-black tracking-[0.3em] text-indigo-600 dark:text-indigo-400 uppercase"
+          className="text-[10px] font-black tracking-[0.25em] sm:tracking-[0.3em] text-indigo-600 dark:text-indigo-400 uppercase"
         >
           Everything You Need
         </motion.h2>
@@ -134,21 +136,21 @@ export function CoreFeatures() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.1 }}
-          className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white"
+          className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white"
         >
           Powerful Core Features
         </motion.p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto px-4 lg:px-0">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 max-w-6xl mx-auto px-0 sm:px-2 lg:px-0">
         {FEATURES.map((feat, idx) => (
           <motion.div 
             key={idx} 
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, margin: "-50px" }}
+            viewport={{ once: true, margin: "-40px" }}
             transition={{ duration: 0.4, delay: idx * 0.05 }}
-            className={`group relative overflow-hidden backdrop-blur-xl p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border ${feat.borderClass} ${feat.bgClass} transition-all duration-300 hover:shadow-[0_20px_40px_rgba(79,70,229,0.15)] hover:-translate-y-1 ${feat.colSpan} flex flex-col justify-between min-h-[160px]`}
+            className={`group relative overflow-hidden backdrop-blur-xl p-5 sm:p-6 rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border ${feat.borderClass} ${feat.bgClass} transition-[box-shadow,border-color,transform] duration-300 hover:shadow-[0_20px_40px_rgba(79,70,229,0.15)] hover:-translate-y-1 ${feat.colSpan} flex flex-col justify-between min-h-[150px] sm:min-h-[160px]`}
           >
             <div className="relative z-10 flex flex-col h-full">
               <div className="flex items-start justify-between mb-3">

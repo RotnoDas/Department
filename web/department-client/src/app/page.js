@@ -23,92 +23,113 @@ export default function LandingPage() {
   const containerRef = useRef(null);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      // 1. Initial Load Animations (Hero)
-      const tl = gsap.timeline();
-      
-      tl.fromTo(
-        ".gsap-nav",
-        { y: -40, opacity: 0 },
-        { y: 0, opacity: 1, duration: 1, ease: "expo.out" }
-      )
-      .fromTo(
-        ".gsap-hero-item",
-        { y: 60, opacity: 0, rotateX: -15 },
-        { y: 0, opacity: 1, rotateX: 0, duration: 1.2, stagger: 0.15, ease: "power4.out", transformPerspective: 1000 },
-        "-=0.6"
-      );
+    const mm = gsap.matchMedia();
 
-      // 2. Premium Parallax Backgrounds (Scrubbed)
-      gsap.to(".bg-orb-1", {
-        yPercent: 50,
-        xPercent: -20,
-        rotation: 45,
-        ease: "none",
-        scrollTrigger: { trigger: containerRef.current, start: "top top", end: "bottom top", scrub: 1.5 }
-      });
-      gsap.to(".bg-orb-2", {
-        yPercent: -40,
-        xPercent: 30,
-        rotation: -45,
-        ease: "none",
-        scrollTrigger: { trigger: containerRef.current, start: "top top", end: "bottom top", scrub: 2 }
-      });
+    mm.add(
+      {
+        isDesktop: "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
+        isMobile: "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
+      },
+      (context) => {
+        const { isDesktop } = context.conditions;
 
-      // 3. Staggered Fade-Up with scale for all sections
-      const sections = [".gsap-stat-card", ".gsap-feature-card"];
-      sections.forEach(selector => {
-        gsap.fromTo(
-          selector,
-          { y: 80, opacity: 0, scale: 0.9 },
+        // 1. Initial Load Animations (Hero + Navbar)
+        const tl = gsap.timeline();
+
+        tl.fromTo(
+          ".gsap-nav",
+          { y: -32, opacity: 0 },
+          { y: 0, opacity: 1, duration: isDesktop ? 0.9 : 0.65, ease: "expo.out", clearProps: "transform" }
+        ).fromTo(
+          ".gsap-hero-item",
+          isDesktop
+            ? { y: 50, opacity: 0, rotateX: -12 }
+            : { y: 28, opacity: 0 },
           {
-            y: 0, opacity: 1, scale: 1, duration: 1, stagger: 0.15, ease: "back.out(1.5)",
-            scrollTrigger: { trigger: selector, start: "top 85%", toggleActions: "play none none reverse" }
-          }
+            y: 0,
+            opacity: 1,
+            rotateX: 0,
+            duration: isDesktop ? 1.05 : 0.75,
+            stagger: isDesktop ? 0.12 : 0.08,
+            ease: "power4.out",
+            transformPerspective: isDesktop ? 1000 : undefined,
+            clearProps: "transform",
+          },
+          "-=0.55"
         );
-      });
 
+        // 2. Parallax Backgrounds & Subtle Scrubbed Motion (Desktop GPU only for zero mobile jank)
+        if (isDesktop) {
+          gsap.to(".bg-orb-1", {
+            yPercent: 45,
+            xPercent: -15,
+            rotation: 40,
+            ease: "none",
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 1.4,
+            },
+          });
+          gsap.to(".bg-orb-2", {
+            yPercent: -35,
+            xPercent: 25,
+            rotation: -40,
+            ease: "none",
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 1.8,
+            },
+          });
 
-      
-      // 5. Global smooth scrub for specific elements (if any component uses .gsap-scrub)
-      gsap.utils.toArray('.gsap-scrub').forEach(el => {
-        gsap.to(el, {
-          y: -80,
-          ease: "none",
-          scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 1 }
-        });
-      });
+          gsap.utils.toArray(".gsap-scrub").forEach((el) => {
+            gsap.to(el, {
+              y: -70,
+              ease: "none",
+              scrollTrigger: {
+                trigger: el,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1,
+              },
+            });
+          });
+        }
+      },
+      containerRef
+    );
 
-    }, containerRef);
-
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   return (
-    <main ref={containerRef} className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 overflow-x-hidden font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 selection:text-indigo-900 dark:selection:text-indigo-200 relative transition-colors duration-300">
-      {/* Background Dynamic Blur Gradients (Glassmorphism effect) */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 backdrop-blur-[2px] transition-colors duration-300">
-        <div className="bg-orb-1 absolute -top-[20%] -left-[10%] h-[70%] w-[70%] opacity-40 dark:opacity-20">
-          <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[150px] animate-blob"></div>
+    <main ref={containerRef} className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 overflow-x-clip font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 selection:text-indigo-900 dark:selection:text-indigo-200 relative transition-colors duration-300">
+      {/* Background Dynamic Blur Gradients (GPU-composited without full-viewport backdrop-blur repaint) */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 transition-colors duration-300">
+        <div className="bg-orb-1 absolute -top-[20%] -left-[10%] h-[65%] w-[65%] sm:h-[70%] sm:w-[70%] opacity-40 dark:opacity-20 will-change-transform">
+          <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu"></div>
         </div>
-        <div className="bg-orb-2 absolute top-[10%] -right-[10%] h-[60%] w-[60%] opacity-40 dark:opacity-20">
-          <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-800 blur-[150px] animate-blob animation-delay-2000"></div>
+        <div className="bg-orb-2 absolute top-[10%] -right-[10%] h-[55%] w-[55%] sm:h-[60%] sm:w-[60%] opacity-40 dark:opacity-20 will-change-transform">
+          <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-800 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob animation-delay-2000 transform-gpu"></div>
         </div>
-        <div className="absolute -bottom-[20%] left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
-          <div className="w-full h-full rounded-full bg-purple-200 dark:bg-purple-800 blur-[150px] animate-blob animation-delay-4000"></div>
+        <div className="hidden sm:block absolute -bottom-[20%] left-[10%] h-[65%] w-[65%] opacity-30 dark:opacity-15 will-change-transform">
+          <div className="w-full h-full rounded-full bg-purple-200 dark:bg-purple-800 blur-[100px] lg:blur-[140px] animate-blob animation-delay-4000 transform-gpu"></div>
         </div>
-        <div className="absolute top-[40%] left-[40%] h-[50%] w-[50%] opacity-30 dark:opacity-15">
-          <div className="w-full h-full rounded-full bg-pink-200 dark:bg-pink-800 blur-[150px] animate-blob animation-delay-6000"></div>
+        <div className="hidden md:block absolute top-[40%] left-[40%] h-[50%] w-[50%] opacity-30 dark:opacity-15 will-change-transform">
+          <div className="w-full h-full rounded-full bg-pink-200 dark:bg-pink-800 blur-[110px] lg:blur-[140px] animate-blob animation-delay-6000 transform-gpu"></div>
         </div>
       </div>
 
       <div className="relative z-10 flex flex-col min-h-screen">
-        <section className="mx-auto max-w-[1400px] px-6 pt-8 pb-20 lg:px-10 flex-1 w-full flex flex-col gap-12">
+        <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 sm:pt-7 lg:pt-8 pb-14 sm:pb-20 flex-1 w-full flex flex-col gap-8 sm:gap-10 lg:gap-12">
           
           <Navbar />
           <HeroSection />
           
-          <div className="px-6 lg:px-0">
+          <div>
             <NoticeMarquee />
           </div>
 

@@ -3,8 +3,11 @@ const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
 const { buildSampleRoutinesList } = require('../utils/seed');
 const { SEMESTER_COURSES } = require('../data/courses');
+const { verifyToken } = require('../middleware/auth');
+const { requireAdmin, noStore } = require('../middleware/roles');
 
 const router = express.Router();
+router.use(noStore);
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -17,7 +20,7 @@ const getTimeSlotVariants = (slot) => {
 };
 
 // GET all routines with query filters
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
     const { routines } = getCollections();
     const { semester, day, teacherId, search } = req.query;
@@ -47,11 +50,12 @@ router.get('/', async (req, res) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search).trim());
       const searchConditions = [
-        { courseCode: { $regex: search, $options: 'i' } },
-        { courseTitle: { $regex: search, $options: 'i' } },
-        { teacherName: { $regex: search, $options: 'i' } },
-        { room: { $regex: search, $options: 'i' } }
+        { courseCode: { $regex: safeSearch, $options: 'i' } },
+        { courseTitle: { $regex: safeSearch, $options: 'i' } },
+        { teacherName: { $regex: safeSearch, $options: 'i' } },
+        { room: { $regex: safeSearch, $options: 'i' } }
       ];
       if (query.$or) {
         query.$and = [{ $or: query.$or }, { $or: searchConditions }];
@@ -70,7 +74,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/routines/occupied - Check occupied rooms & busy teachers for day & timeSlot
-router.get('/occupied', async (req, res) => {
+router.get('/occupied', verifyToken, async (req, res) => {
   try {
     const { routines } = getCollections();
     const { day, timeSlot, excludeSemester } = req.query;
@@ -115,7 +119,7 @@ router.get('/occupied', async (req, res) => {
 });
 
 // GET /api/routines/conflicts - Detect any current conflicts in database
-router.get('/conflicts', async (req, res) => {
+router.get('/conflicts', verifyToken, async (req, res) => {
   try {
     const { routines } = getCollections();
     const allRoutines = await routines.find({}).toArray();
@@ -301,34 +305,30 @@ const handleSaveRoutineSlot = async (req, res) => {
       if (dbCourse) finalCourseTitle = dbCourse.title;
     }
 
-    // ── STRICT TEACHER ALLOWLIST VALIDATION (Only Teacher A, B, or C allowed) ──
-    const ALLOWED_TEACHERS = ["A", "B", "C"];
+    // ── VALIDATE AGAINST APPROVED FACULTY IN DATABASE (supports all registered teachers) ──
     let resolvedTeacherId = teacherId || null;
     let resolvedTeacherEmail = req.body.teacherEmail || null;
 
     if (finalTeacherName && !finalTeacherName.toLowerCase().includes("pool") && !finalTeacherName.toLowerCase().includes("dept faculty")) {
+      const strippedName = finalTeacherName.replace(/^teacher\s+/i, '').trim();
       const dbTeacher = await teachers.findOne({
+        status: { $ne: 'rejected' },
         $or: [
           ...(teacherId ? [{ teacherId: teacherId }, ...(ObjectId.isValid(teacherId) ? [{ _id: new ObjectId(teacherId) }] : [])] : []),
-          { name: { $regex: `^${escapeRegex(finalTeacherName.trim())}$`, $options: 'i' } }
+          { name: { $regex: `^${escapeRegex(finalTeacherName.trim())}$`, $options: 'i' } },
+          { name: { $regex: `^${escapeRegex(strippedName)}$`, $options: 'i' } },
         ]
       });
 
-      const teacherNameUpper = (dbTeacher?.name || finalTeacherName).trim().toUpperCase();
-      const isAllowed = ALLOWED_TEACHERS.includes(teacherNameUpper) || 
-                        ALLOWED_TEACHERS.some(t => teacherNameUpper === `TEACHER ${t}`);
-
-      if (!isAllowed) {
+      if (!dbTeacher) {
         return res.status(400).json({
-          error: "Teacher assignment error: Only Teacher A, Teacher B, or Teacher C can be assigned to a course. All other selections are not allowed."
+          error: `Teacher assignment error: "${finalTeacherName}" was not found in the approved faculty directory.`
         });
       }
 
-      if (dbTeacher) {
-        finalTeacherName = dbTeacher.name;
-        resolvedTeacherEmail = dbTeacher.email;
-        resolvedTeacherId = dbTeacher.teacherId || (dbTeacher._id ? String(dbTeacher._id) : null);
-      }
+      finalTeacherName = dbTeacher.name;
+      resolvedTeacherEmail = dbTeacher.email;
+      resolvedTeacherId = dbTeacher.teacherId || (dbTeacher._id ? String(dbTeacher._id) : null);
     }
 
     // ── 1. ROOM CONFLICT VALIDATION ──────────────────────────────────────────
@@ -402,7 +402,7 @@ const handleSaveRoutineSlot = async (req, res) => {
 
     // ── 4. AUTO-FILL ALL OTHER SLOTS OF THIS COURSE IN THIS SEMESTER ─────────
     let autoFilledCount = 0;
-    if (finalTeacherName && ALLOWED_TEACHERS.includes(finalTeacherName.trim().toUpperCase())) {
+    if (finalTeacherName && !finalTeacherName.toLowerCase().includes("pool") && !finalTeacherName.toLowerCase().includes("dept faculty")) {
       const cleanUpperCode = courseCode.trim().toUpperCase();
       const noSpaceCode = cleanUpperCode.replace(/\s+/g, '');
 
@@ -458,11 +458,11 @@ const handleSaveRoutineSlot = async (req, res) => {
   }
 };
 
-router.post('/', handleSaveRoutineSlot);
-router.put('/', handleSaveRoutineSlot);
+router.post('/', verifyToken, requireAdmin, handleSaveRoutineSlot);
+router.put('/', verifyToken, requireAdmin, handleSaveRoutineSlot);
 
 // DELETE routine slot by query
-router.delete('/slot', async (req, res) => {
+router.delete('/slot', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { routines } = getCollections();
     const { day, semester, timeSlot } = req.query;
@@ -478,7 +478,7 @@ router.delete('/slot', async (req, res) => {
 });
 
 // DELETE routine slot by ObjectId
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { routines } = getCollections();
     const { id } = req.params;
@@ -490,8 +490,8 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// POST seed sample routines (with 0 room and 0 teacher conflicts for Semesters 7 & 8)
-router.post('/seed-sample', async (req, res) => {
+// POST seed sample routines (with 0 room and 0 teacher conflicts - Admin only)
+router.post('/seed-sample', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { routines, teachers } = getCollections();
     const teachersList = await teachers.find({ status: { $ne: 'rejected' } }).toArray();
@@ -510,7 +510,8 @@ router.post('/seed-sample', async (req, res) => {
 });
 
 module.exports = router;
-module.exports.handleAdminGetRoutine = handleAdminGetRoutine;
+module.exports.handleAdminGetRoutine = [requireAdmin, handleAdminGetRoutine];
 module.exports.handleStudentGetRoutine = handleStudentGetRoutine;
 module.exports.handleTeacherGetRoutine = handleTeacherGetRoutine;
 module.exports.handleSaveRoutineSlot = handleSaveRoutineSlot;
+module.exports.handleAdminSaveRoutineSlot = [requireAdmin, handleSaveRoutineSlot];

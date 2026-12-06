@@ -93,7 +93,7 @@ export default function Loading({
 
         {/* Refined Indeterminate Progress Line */}
         <div className={`${sizeConfig.barTrack} bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden relative`}>
-          <div className="animate-formal-progress absolute inset-y-0 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+          <div className="animate-formal-progress absolute inset-y-0 left-0 w-1/2 origin-left rounded-full bg-indigo-600 dark:bg-indigo-400" />
         </div>
       </div>
     </div>

@@ -491,7 +491,7 @@ router.post(
 
 // ── GET /api/attendance/teacher/roster-report ──────────────────────────────────────────
 // Detailed course-wise student attendance roster with attendance percentage & session logs
-router.get('/teacher/roster-report', async (req, res) => {
+router.get('/teacher/roster-report', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { students, attendanceSessions, attendanceRecords, courses } = getCollections();
     const { courseCode, semester } = req.query;
@@ -784,7 +784,7 @@ router.get('/teacher/roster-report', async (req, res) => {
 // ── POST /api/attendance/teacher/manual-session ────────────────────────
 // Allows teacher to record a complete roll-call attendance session for a course
 // Ensures single canonical session per class occurrence and prevents duplicate attendances in a day
-router.post('/teacher/manual-session', async (req, res) => {
+router.post('/teacher/manual-session', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { attendanceSessions, attendanceRecords, students, routines } = getCollections();
     const { courseCode, semester, sessionDate, timeSlot, topic, records, teacherName, teacherEmail } = req.body || {};
@@ -959,7 +959,7 @@ router.post('/teacher/manual-session', async (req, res) => {
 
 // ── POST /api/attendance/teacher/toggle-student ────────────────────────
 // Quick-toggle single student present/absent for a session
-router.post('/teacher/toggle-student', async (req, res) => {
+router.post('/teacher/toggle-student', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { attendanceRecords, students } = getCollections();
     const { sessionKey, studentEmail, studentId, studentName, courseCode, sessionDate, timeSlot, present } = req.body || {};
@@ -1032,7 +1032,7 @@ router.post('/teacher/toggle-student', async (req, res) => {
 });
 
 // ── DELETE /api/attendance/teacher/session/:sessionKey ─────────────────
-router.delete('/teacher/session/:sessionKey', async (req, res) => {
+router.delete('/teacher/session/:sessionKey', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { attendanceSessions, attendanceRecords } = getCollections();
     const sessionKey = decodeURIComponent(req.params.sessionKey);

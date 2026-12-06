@@ -6,10 +6,23 @@ const multer = require('multer');
 const https = require('https');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { resolveCallerAuthority, noStore } = require('../middleware/roles');
+const { createRateLimiter, createSafeFileFilter } = require('../middleware/security');
+
+router.use(noStore);
+
+const aiStudyLimiter = createRateLimiter({
+  windowMs: 15 * 60_000,
+  max: 20,
+  keyPrefix: 'ai-study',
+  message: 'AI study generation limit reached. Please wait a few minutes.',
+});
 
 // Multer memory storage (up to 20MB files)
 const upload = multer({
   storage: multer.memoryStorage(),
+  fileFilter: createSafeFileFilter(),
   limits: { fileSize: 20 * 1024 * 1024 },
 });
 
@@ -62,10 +75,9 @@ async function callGemini(prompt) {
   }
 
   const modelsToTry = [
-    'gemini-3.1-flash-lite',
-    'gemini-3-flash-preview',
-    'gemini-3.7-flash',
-    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-1.5-flash',
   ];
 
   const postData = JSON.stringify({
@@ -134,9 +146,14 @@ async function callGemini(prompt) {
  * POST /api/ai-study/generate
  * Accepts file upload or rawText, generates structured study notes, key takeaways, and an interactive quiz.
  */
-router.post('/generate', upload.single('file'), async (req, res) => {
+router.post('/generate', verifyToken, aiStudyLimiter, upload.single('file'), async (req, res) => {
   try {
-    const { courseCode, studentEmail, studentName, difficulty = 'Medium', numQuestions = 5, rawText } = req.body;
+    const authority = await resolveCallerAuthority(req);
+    if (authority.isBlocked) {
+      return res.status(403).json({ error: 'Account pending approval.' });
+    }
+    const { courseCode, studentName, difficulty = 'Medium', numQuestions = 5, rawText } = req.body;
+    const studentEmail = authority.email || String(req.body.studentEmail || '').toLowerCase().trim();
 
     if (!courseCode) {
       return res.status(400).json({ error: 'Course code is required.' });
@@ -266,11 +283,15 @@ ${sanitizedText}`;
  * GET /api/ai-study/history
  * Fetch student's recent study notes and quizzes for this course
  */
-router.get('/history', async (req, res) => {
+router.get('/history', verifyToken, async (req, res) => {
   try {
-    const { courseCode, studentEmail } = req.query;
-    if (!courseCode || !studentEmail) {
-      return res.status(400).json({ error: 'courseCode and studentEmail are required.' });
+    const authority = await resolveCallerAuthority(req);
+    const { courseCode } = req.query;
+    const targetEmail = (authority.isAdmin || authority.isTeacher) && req.query.studentEmail
+      ? String(req.query.studentEmail).toLowerCase().trim()
+      : authority.email;
+    if (!courseCode || !targetEmail) {
+      return res.status(400).json({ error: 'courseCode is required.' });
     }
 
     const { studyNotes } = getCollections();
@@ -281,7 +302,7 @@ router.get('/history', async (req, res) => {
     const list = await studyNotes
       .find({
         courseCode: String(courseCode).toUpperCase().trim(),
-        studentEmail: String(studentEmail).toLowerCase().trim(),
+        studentEmail: targetEmail,
       })
       .sort({ createdAt: -1 })
       .limit(15)
@@ -298,12 +319,25 @@ router.get('/history', async (req, res) => {
  * DELETE /api/ai-study/:id
  * Delete a specific saved study note entry
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, async (req, res) => {
   try {
     const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'Invalid note ID.' });
+    }
     const { studyNotes } = getCollections();
     if (!studyNotes) {
       return res.status(404).json({ error: 'Collection not available' });
+    }
+
+    const existing = await studyNotes.findOne({ _id: new ObjectId(id) });
+    if (!existing) {
+      return res.status(404).json({ error: 'Study note not found.' });
+    }
+
+    const authority = await resolveCallerAuthority(req);
+    if (!authority.isAdmin && String(existing.studentEmail || '').toLowerCase() !== authority.email) {
+      return res.status(403).json({ error: 'Forbidden: You can only delete your own study notes.' });
     }
 
     await studyNotes.deleteOne({ _id: new ObjectId(id) });

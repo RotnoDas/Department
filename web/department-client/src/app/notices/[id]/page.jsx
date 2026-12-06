@@ -238,19 +238,19 @@ export default function NoticeDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 relative">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 relative overflow-x-clip">
       <Navbar />
 
       {/* Dynamic Background Blur Gradients */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 backdrop-blur-[2px]">
-        <div className="absolute top-[5%] left-[20%] h-[400px] w-[400px] rounded-full bg-indigo-300/20 dark:bg-indigo-800/20 blur-[130px]" />
-        <div className="absolute top-[40%] right-[10%] h-[450px] w-[450px] rounded-full bg-purple-300/20 dark:bg-purple-900/20 blur-[140px]" />
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90">
+        <div className="absolute top-[5%] left-[10%] sm:left-[20%] h-[240px] w-[240px] sm:h-[400px] sm:w-[400px] rounded-full bg-indigo-300/20 dark:bg-indigo-800/20 blur-[70px] sm:blur-[120px] transform-gpu" />
+        <div className="absolute top-[40%] right-[5%] sm:right-[10%] h-[260px] w-[260px] sm:h-[450px] sm:w-[450px] rounded-full bg-purple-300/20 dark:bg-purple-900/20 blur-[75px] sm:blur-[130px] transform-gpu" />
       </div>
 
-      <main className="relative z-10 max-w-4xl mx-auto pt-36 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="relative z-10 max-w-4xl mx-auto pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8">
         
         {/* Top Breadcrumb & Action Toolbar */}
-        <div className="flex items-center justify-between mb-8 gap-4 flex-wrap">
+        <div className="flex items-center justify-between mb-6 sm:mb-8 gap-3 sm:gap-4 flex-wrap">
           <Link
             href="/#notices"
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl px-4 py-2 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs transition-all hover:-translate-x-1"
@@ -311,20 +311,20 @@ export default function NoticeDetailPage() {
 
         {/* Notice Content Card */}
         {notice && !loading && (
-          <article className="rounded-[2.5rem] bg-white/90 dark:bg-slate-900/90 backdrop-blur-3xl border border-slate-200/90 dark:border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.06)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)] overflow-hidden transition-all">
+          <article className="rounded-3xl sm:rounded-[2.5rem] bg-white/90 dark:bg-slate-900/90 backdrop-blur-3xl border border-slate-200/90 dark:border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.06)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)] overflow-hidden transition-all">
             
             {/* Official Department Letterhead Banner */}
-            <div className="px-6 sm:px-10 py-6 border-b border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/40 flex items-center justify-between gap-4 flex-wrap">
-              <div className="flex items-center gap-3.5">
-                <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-200/50 dark:shadow-none">
-                  <ShieldCheck className="h-6 w-6" />
+            <div className="px-4 sm:px-10 py-5 sm:py-6 border-b border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/40 flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-200/50 dark:shadow-none shrink-0">
+                  <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
-                <div>
-                  <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-                    Department of Computer Science & Engineering
+                <div className="min-w-0">
+                  <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+                    Department of Computer Science &amp; Engineering
                   </h4>
-                  <p className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Pabna University of Science & Technology
+                  <p className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+                    Pabna University of Science &amp; Technology
                   </p>
                 </div>
               </div>
@@ -337,7 +337,7 @@ export default function NoticeDetailPage() {
             </div>
 
             {/* Document Header & Meta */}
-            <div className="p-6 sm:p-10 space-y-6">
+            <div className="p-5 sm:p-10 space-y-5 sm:space-y-6">
               
               {/* Badge & Date Row */}
               <div className="flex items-center justify-between gap-3 flex-wrap">

@@ -1,20 +1,31 @@
 'use strict';
 
 const express = require('express');
+const crypto = require('crypto');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { requireAdmin, noStore } = require('../middleware/roles');
+const { createRateLimiter, escapeRegex } = require('../middleware/security');
 
 const router = express.Router();
 
-// Helper to generate human-readable unique tracking ID
+const publicSubmitLimiter = createRateLimiter({
+  windowMs: 10 * 60_000,
+  max: 20,
+  keyPrefix: 'support-submit',
+  message: 'Too many support submissions from this IP. Please wait before submitting again.',
+});
+
+// Cryptographically random human-readable unique tracking ID
 const generateTrackingId = (prefix = 'CMP') => {
-  const timePart = Date.now().toString(36).toUpperCase().slice(-4);
-  const randPart = Math.floor(1000 + Math.random() * 9000);
-  return `${prefix}-${timePart}-${randPart}`;
+  const partA = crypto.randomBytes(2).toString('hex').toUpperCase();
+  const partB = crypto.randomBytes(2).toString('hex').toUpperCase();
+  return `${prefix}-${partA}-${partB}`;
 };
 
 // ── 1. POST /api/support/complaint - Lodge a grievance / complaint ──────────
-router.post('/complaint', async (req, res) => {
+router.post('/complaint', publicSubmitLimiter, async (req, res) => {
   try {
     const { complaints } = getCollections();
     const {
@@ -88,7 +99,7 @@ router.post('/complaint', async (req, res) => {
 });
 
 // ── 2. POST /api/support/ticket - Technical Helpdesk Support Ticket ──────────
-router.post('/ticket', async (req, res) => {
+router.post('/ticket', publicSubmitLimiter, async (req, res) => {
   try {
     const { supportTickets } = getCollections();
     const {
@@ -161,7 +172,7 @@ router.post('/ticket', async (req, res) => {
 });
 
 // ── 3. POST /api/support/inquiry - General Office Inquiry ─────────────────────
-router.post('/inquiry', async (req, res) => {
+router.post('/inquiry', publicSubmitLimiter, async (req, res) => {
   try {
     const { supportTickets } = getCollections();
     const {
@@ -232,11 +243,11 @@ router.get('/track/:trackingId', async (req, res) => {
     const { complaints, supportTickets } = getCollections();
     const rawCode = (req.params.trackingId || '').trim();
 
-    if (!rawCode) {
-      return res.status(400).json({ success: false, error: 'Tracking ID is required.' });
+    if (!rawCode || rawCode.length > 40) {
+      return res.status(400).json({ success: false, error: 'Valid Tracking ID is required.' });
     }
 
-    const query = { trackingId: { $regex: `^${rawCode}$`, $options: 'i' } };
+    const query = { trackingId: { $regex: `^${escapeRegex(rawCode)}$`, $options: 'i' } };
 
     // Search complaints first
     let doc = await complaints.findOne(query);
@@ -327,7 +338,7 @@ router.get('/public', async (_req, res) => {
 });
 
 // ── 5. GET /api/support/admin/all - Admin get all records ─────────────────────
-router.get('/admin/all', async (_req, res) => {
+router.get('/admin/all', verifyToken, requireAdmin, noStore, async (_req, res) => {
   try {
     const { complaints, supportTickets } = getCollections();
 
@@ -352,7 +363,7 @@ router.get('/admin/all', async (_req, res) => {
 });
 
 // ── 6. PATCH /api/support/admin/:id - Update status & admin response ─────────
-router.patch('/admin/:id', async (req, res) => {
+router.patch('/admin/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { complaints, supportTickets } = getCollections();
     const { id } = req.params;
@@ -407,7 +418,7 @@ router.patch('/admin/:id', async (req, res) => {
 });
 
 // ── 7. DELETE /api/support/admin/:id - Delete record ───────────────────────────
-router.delete('/admin/:id', async (req, res) => {
+router.delete('/admin/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { complaints, supportTickets } = getCollections();
     const { id } = req.params;
@@ -434,7 +445,7 @@ router.delete('/admin/:id', async (req, res) => {
 });
 
 // ── 8. POST /api/support/subscribe - Circular & Announcements Newsletter ────────
-router.post('/subscribe', async (req, res) => {
+router.post('/subscribe', publicSubmitLimiter, async (req, res) => {
   try {
     const { email } = req.body;
     if (!email || !email.trim() || !email.includes('@')) {

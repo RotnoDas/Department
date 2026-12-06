@@ -126,13 +126,14 @@ router.post('/admin/reset', verifyToken, requireAdmin, async (req, res) => {
     });
     const targetKey = student?.userId || student?.studentId || student?.email || identifier;
     const removed = await face.deleteProfile(targetKey);
-    console.log(`[face] Admin ${req.user.email} reset the face enrollment of ${student.email} (removed=${removed}).`);
+    const displayTarget = student?.name || student?.email || identifier;
+    console.log(`[face] Admin ${req.user.email} reset the face enrollment of ${student?.email || identifier} (removed=${removed}).`);
     res.json({
       success: true,
       reset: removed,
       message: removed
-        ? `Face enrollment removed for ${student.name || student.email}. They can enroll again.`
-        : `${student.name || student.email} had no face enrollment.`,
+        ? `Face enrollment removed for ${displayTarget}. They can enroll again.`
+        : `${displayTarget} had no face enrollment.`,
     });
   } catch (err) {
     sendError(res, err, 'Failed to reset the face enrollment.');

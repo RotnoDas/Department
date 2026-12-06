@@ -17,6 +17,12 @@ export const metadata = {
   description: "Advanced Department Management System",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html
@@ -45,7 +51,7 @@ export default function RootLayout({ children }) {
           }}
         />
       </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      <body suppressHydrationWarning className="min-h-full flex flex-col overflow-x-clip bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100 transition-colors duration-300">
         <Providers>{children}</Providers>
       </body>
     </html>

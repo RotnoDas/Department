@@ -168,19 +168,19 @@ export default function NoticeAttachment({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden bg-slate-900 p-2 shadow-2xl"
+            className="relative max-w-4xl max-h-[85dvh] rounded-2xl overflow-hidden bg-slate-900 p-2 shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setLightboxImg(null)}
-              className="absolute top-4 right-4 z-10 p-2 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition cursor-pointer"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 p-2 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
             <img
               src={lightboxImg}
               alt="Notice Attachment Preview"
-              className="max-h-[80vh] w-auto max-w-full rounded-xl object-contain mx-auto"
+              className="max-h-[80dvh] w-auto max-w-full rounded-xl object-contain mx-auto"
             />
           </div>
         </div>

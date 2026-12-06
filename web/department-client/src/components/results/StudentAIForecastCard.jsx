@@ -441,7 +441,7 @@ Ask me about **any specific semester** (e.g., *"Tell me about Semester 6 result"
           ) : forecastData ? (
             <>
               {/* ── 4 COMPACT ESSENTIAL METRIC CHIPS ─────────────────── */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
                 {/* 1. Current CGPA */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-md shadow-sm">
                   <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Current Standing</div>

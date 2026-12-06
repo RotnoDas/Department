@@ -3,8 +3,12 @@
 const express = require('express');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { requireTeacher, resolveCallerAuthority, noStore } = require('../middleware/roles');
+const { escapeRegex } = require('../middleware/security');
 
 const router = express.Router();
+router.use(noStore);
 
 // Helper to compute letter grade, GPA, and interpretation (matching PUST Academic Ordinance)
 const computeGrade = (score, max) => {
@@ -27,20 +31,26 @@ const computeGrade = (score, max) => {
 // ── GET /api/class-tests/continuous-evaluation ─────────────────────
 // Combines Class Tests (CT) and Assignments for Continuous Assessment (20% Weight)
 // Query params: ?courseCode=CSE4104&studentEmail=...&studentId=...
-router.get('/continuous-evaluation', async (req, res) => {
+router.get('/continuous-evaluation', verifyToken, async (req, res) => {
   try {
     const { classTests, assignments, assignmentSubmissions, courses } = getCollections();
     const { courseCode, studentEmail, studentId } = req.query;
+    const authority = await resolveCallerAuthority(req);
 
     if (!courseCode) {
       return res.status(400).json({ success: false, error: 'courseCode parameter is required.' });
     }
 
-    const clean = String(courseCode).replace(/[\s-]/g, '');
+    const clean = escapeRegex(String(courseCode).replace(/[\s-]/g, ''));
     const codeRegex = { $regex: clean.split('').join('\\s*'), $options: 'i' };
 
-    const cleanEmail = studentEmail ? String(studentEmail).trim().toLowerCase() : '';
-    const cleanId = studentId ? String(studentId).trim() : '';
+    const canQueryOthers = authority.isTeacher || authority.isAdmin;
+    const cleanEmail = canQueryOthers
+      ? (studentEmail ? String(studentEmail).trim().toLowerCase() : '')
+      : authority.email;
+    const cleanId = canQueryOthers
+      ? (studentId ? String(studentId).trim() : '')
+      : String(authority.student?.studentId || '').trim();
 
     // 1. Fetch Course details to determine if Sessional or Theory
     let courseDoc = null;
@@ -298,14 +308,16 @@ router.get('/continuous-evaluation', async (req, res) => {
 
 // ── GET /api/class-tests ─────────────────────────────────────────
 // Query params: ?courseCode=CSE4104&semester=7&studentEmail=...&studentId=...&teacherEmail=...
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
     const { classTests } = getCollections();
     const { courseCode, semester, studentEmail, studentId, teacherEmail } = req.query;
+    const authority = await resolveCallerAuthority(req);
+    const canViewClassMarks = authority.isTeacher || authority.isAdmin;
 
     const query = {};
     if (courseCode) {
-      const clean = String(courseCode).replace(/[\s-]/g, '');
+      const clean = escapeRegex(String(courseCode).replace(/[\s-]/g, ''));
       query.courseCode = { $regex: clean.split('').join('\\s*'), $options: 'i' };
     }
     if (semester && semester !== 'all') {
@@ -371,10 +383,14 @@ router.get('/', async (req, res) => {
         },
       };
 
-      // If student is querying, attach their personal result
-      if (studentEmail || studentId) {
-        const cleanEmail = studentEmail ? String(studentEmail).trim().toLowerCase() : '';
-        const cleanId = studentId ? String(studentId).trim() : '';
+      // If caller is a student or requested personal view, strip full class marks array
+      if (!canViewClassMarks || studentEmail || studentId) {
+        const cleanEmail = canViewClassMarks
+          ? (studentEmail ? String(studentEmail).trim().toLowerCase() : '')
+          : authority.email;
+        const cleanId = canViewClassMarks
+          ? (studentId ? String(studentId).trim() : '')
+          : String(authority.student?.studentId || '').trim();
 
         const myEntry = marksList.find((m) => {
           if (cleanEmail && m.studentEmail && m.studentEmail.toLowerCase() === cleanEmail) return true;
@@ -427,10 +443,11 @@ router.get('/', async (req, res) => {
 });
 
 // ── GET /api/class-tests/:id ─────────────────────────────────────
-router.get('/:id', async (req, res) => {
+router.get('/:id', verifyToken, async (req, res) => {
   try {
     const { classTests } = getCollections();
     const { id } = req.params;
+    const authority = await resolveCallerAuthority(req);
 
     if (!ObjectId.isValid(id)) {
       return res.status(400).json({ success: false, error: 'Invalid class test ID.' });
@@ -455,21 +472,30 @@ router.get('/:id', async (req, res) => {
     const sumMarks = validScores.reduce((acc, curr) => acc + curr, 0);
     const averageMarks = evaluatedCount > 0 ? Math.round((sumMarks / evaluatedCount) * 10) / 10 : null;
 
+    const canViewClassMarks = authority.isTeacher || authority.isAdmin;
+    const safeClassTest = {
+      ...ct,
+      id: String(ct._id),
+      totalMarks,
+      stats: {
+        totalRoster: marksList.length,
+        evaluatedCount,
+        absentCount,
+        highestMarks,
+        lowestMarks,
+        averageMarks,
+      },
+    };
+    if (!canViewClassMarks) {
+      safeClassTest.marks = marksList.filter(
+        (m) => String(m.studentEmail || '').toLowerCase() === authority.email ||
+               (authority.student?.studentId && String(m.studentId || '').trim() === String(authority.student.studentId).trim())
+      );
+    }
+
     res.json({
       success: true,
-      classTest: {
-        ...ct,
-        id: String(ct._id),
-        totalMarks,
-        stats: {
-          totalRoster: marksList.length,
-          evaluatedCount,
-          absentCount,
-          highestMarks,
-          lowestMarks,
-          averageMarks,
-        },
-      },
+      classTest: safeClassTest,
     });
   } catch (err) {
     console.error('Error getting class test by id:', err);
@@ -479,7 +505,7 @@ router.get('/:id', async (req, res) => {
 
 // ── POST /api/class-tests ────────────────────────────────────────
 // Teacher creates a new offline Class Test entry for a course
-router.post('/', async (req, res) => {
+router.post('/', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { classTests, students } = getCollections();
     const {
@@ -580,7 +606,7 @@ router.post('/', async (req, res) => {
 
 // ── PUT /api/class-tests/:id ─────────────────────────────────────
 // Update Class Test metadata (title, totalMarks, date, topic, etc.)
-router.put('/:id', async (req, res) => {
+router.put('/:id', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { classTests } = getCollections();
     const { id } = req.params;
@@ -623,7 +649,7 @@ router.put('/:id', async (req, res) => {
 
 // ── PUT /api/class-tests/:id/marks ───────────────────────────────
 // Teacher inputs/saves the full roll-wise marks for this class test
-router.put('/:id/marks', async (req, res) => {
+router.put('/:id/marks', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { classTests } = getCollections();
     const { id } = req.params;
@@ -682,7 +708,7 @@ router.put('/:id/marks', async (req, res) => {
 });
 
 // ── DELETE /api/class-tests/:id ──────────────────────────────────
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { classTests } = getCollections();
     const { id } = req.params;

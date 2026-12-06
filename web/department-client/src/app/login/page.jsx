@@ -5,6 +5,7 @@ import Link from 'next/link';
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { authClient } from '@/lib/auth-client';
+import { authFetch } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { Lock, Mail, KeyRound, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
@@ -43,7 +44,7 @@ const LoginContent = () => {
 
             if (isStudent) {
                 // Verify student approval before auto-redirecting
-                fetch(`${SERVER_URL}/api/students/email/${cleanEmail}`)
+                authFetch(`/api/students/email/${encodeURIComponent(cleanEmail)}`)
                     .then((res) => {
                         if (!res.ok) throw new Error("Student record not found");
                         return res.json();
@@ -66,7 +67,7 @@ const LoginContent = () => {
 
             if (isTeacher) {
                 // Verify teacher approval before auto-redirecting
-                fetch(`${SERVER_URL}/api/teachers/email/${cleanEmail}`)
+                authFetch(`/api/teachers/email/${encodeURIComponent(cleanEmail)}`)
                     .then((res) => {
                         if (!res.ok) throw new Error("Teacher record not found");
                         return res.json();
@@ -116,7 +117,7 @@ const LoginContent = () => {
         if (isStudent) {
             // Check student approval status from database
             try {
-                const res = await fetch(`${SERVER_URL}/api/students/email/${email}`);
+                const res = await authFetch(`/api/students/email/${encodeURIComponent(email)}`);
                 if (res.ok) {
                     const student = await res.json();
                     if (student.status === "pending") {
@@ -150,7 +151,7 @@ const LoginContent = () => {
         if (isTeacher) {
             // Check teacher approval status from database
             try {
-                const res = await fetch(`${SERVER_URL}/api/teachers/email/${email}`);
+                const res = await authFetch(`/api/teachers/email/${encodeURIComponent(email)}`);
                 if (res.ok) {
                     const teacher = await res.json();
                     if (teacher.status === "pending") {
@@ -175,7 +176,7 @@ const LoginContent = () => {
         let role = signInData?.user?.role;
         if (!role) {
             try {
-                const res = await fetch(`${SERVER_URL}/api/users/${email}`);
+                const res = await authFetch(`/api/users/${encodeURIComponent(email)}`);
                 if (res.ok) {
                     const userData = await res.json();
                     role = userData?.user?.role;
@@ -188,17 +189,17 @@ const LoginContent = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-300">
+        <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-x-clip font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-300">
             {/* Background Dynamic Blur Gradients matching Landing Page */}
-            <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 backdrop-blur-[2px] transition-colors duration-300">
+            <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 transition-colors duration-300">
                 <div className="absolute -top-[20%] -left-[10%] h-[70%] w-[70%] opacity-40 dark:opacity-20">
-                    <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[150px] animate-blob"></div>
+                    <div className="w-full h-full rounded-full bg-indigo-200 dark:bg-indigo-700 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu"></div>
                 </div>
                 <div className="absolute top-[10%] -right-[10%] h-[60%] w-[60%] opacity-40 dark:opacity-20">
-                    <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-700 blur-[150px] animate-blob" style={{animationDelay: '2s'}}></div>
+                    <div className="w-full h-full rounded-full bg-sky-200 dark:bg-sky-700 blur-[70px] sm:blur-[110px] lg:blur-[140px] animate-blob transform-gpu" style={{animationDelay: '2s'}}></div>
                 </div>
-                <div className="absolute -bottom-[20%] left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
-                    <div className="w-full h-full rounded-full bg-purple-200 dark:bg-purple-800 blur-[150px] animate-blob" style={{animationDelay: '4s'}}></div>
+                <div className="hidden sm:block absolute -bottom-[20%] left-[10%] h-[70%] w-[70%] opacity-30 dark:opacity-15">
+                    <div className="w-full h-full rounded-full bg-purple-200 dark:bg-purple-800 blur-[110px] lg:blur-[140px] animate-blob transform-gpu" style={{animationDelay: '4s'}}></div>
                 </div>
             </div>
 
@@ -215,23 +216,23 @@ const LoginContent = () => {
                 </div>
             </div>
 
-            <div className="w-full max-w-md relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700 pb-10">
+            <div className="w-full max-w-md relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700 pb-8 sm:pb-10">
                 
                 {/* Logo / Icon Area */}
-                <div className="text-center mb-10">
-                    <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-[0_0_40px_-10px_rgba(79,70,229,0.3)] dark:shadow-[0_0_40px_-10px_rgba(99,102,241,0.2)] ring-1 ring-slate-100 dark:ring-white/10 transform transition-transform hover:scale-105 hover:rotate-3 duration-500">
-                        <KeyRound className="h-8 w-8" strokeWidth={2.5} />
+                <div className="text-center mb-6 sm:mb-10">
+                    <div className="mx-auto mb-4 sm:mb-6 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-[0_0_40px_-10px_rgba(79,70,229,0.3)] dark:shadow-[0_0_40px_-10px_rgba(99,102,241,0.2)] ring-1 ring-slate-100 dark:ring-white/10 transform transition-transform hover:scale-105 hover:rotate-3 duration-500">
+                        <KeyRound className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={2.5} />
                     </div>
-                    <h1 className="text-3xl font-extrabold tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-500 dark:from-indigo-400 dark:to-purple-400">Welcome Back</span>
                     </h1>
-                    <p className="mt-2 text-sm font-medium text-slate-500 dark:text-slate-400">
+                    <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
                         Sign in to continue to your workspace
                     </p>
                 </div>
 
                 {/* Form Card */}
-                <div className="bg-white/70 dark:bg-slate-900/80 backdrop-blur-3xl p-8 sm:p-10 rounded-[2rem] border border-white/80 dark:border-white/10 shadow-[0_30px_60px_-15px_rgba(79,70,229,0.3)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.7)] transition-colors duration-300">
+                <div className="bg-white/70 dark:bg-slate-900/80 backdrop-blur-3xl p-6 sm:p-9 lg:p-10 rounded-3xl sm:rounded-[2rem] border border-white/80 dark:border-white/10 shadow-[0_30px_60px_-15px_rgba(79,70,229,0.3)] dark:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.7)] transition-colors duration-300">
                     <form onSubmit={onSubmit} className="flex flex-col gap-5">
                         
                         <div className="flex flex-col gap-1.5 w-full">

@@ -59,7 +59,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, authFetch } from "@/lib/api";
 import Loading from "@/components/common/Loading";
 import { SEMESTER_COURSES } from "@/data/courses";
 import CourseNoticeModal from "@/components/notice/CourseNoticeModal";
@@ -67,7 +67,7 @@ import NoticeCard from "@/components/notice/NoticeCard";
 import TeacherCourseChat from "@/components/course-chat/TeacherCourseChat";
 import StudentCourseAIStudy from "@/components/course-study/StudentCourseAIStudy";
 
-const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
+const SERVER_URL = "/backend";
 
 // Helper for Class Test UGC letter grading
 const getCTGradeDetails = (score, max) => {
@@ -419,7 +419,7 @@ export default function TeacherCourseWorkspacePage() {
   const fetchCourseDetails = useCallback(async () => {
     setIsLoadingCourse(true);
     try {
-      const res = await fetch(`/backend/api/courses/code/${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/courses/code/${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         if (data.course) {
@@ -462,7 +462,7 @@ export default function TeacherCourseWorkspacePage() {
       const params = new URLSearchParams();
       if (user.name) params.set("teacherName", user.name);
       if (user.email) params.set("email", user.email);
-      const res = await fetch(`/backend/api/teacher/routine?${params.toString()}`);
+      const res = await authFetch(`/backend/api/teacher/routine?${params.toString()}`);
       if (res.ok) {
         const slots = await res.json();
         const unique = [];
@@ -489,7 +489,7 @@ export default function TeacherCourseWorkspacePage() {
     setIsRosterLoading(true);
     try {
       const semesterNum = course?.semesterNum || 7;
-      const res = await fetch(
+      const res = await authFetch(
         `/backend/api/attendance/teacher/roster-report?courseCode=${encodeURIComponent(courseCode)}&semester=${semesterNum}`
       );
       if (res.ok) {
@@ -511,7 +511,7 @@ export default function TeacherCourseWorkspacePage() {
   const fetchCourseMaterials = useCallback(async () => {
     setMaterialsLoading(true);
     try {
-      const res = await fetch(`/backend/api/materials?course=${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/materials?course=${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         setMaterials(data.materials || []);
@@ -527,7 +527,7 @@ export default function TeacherCourseWorkspacePage() {
   const fetchCourseAssignments = useCallback(async () => {
     setAssignmentsLoading(true);
     try {
-      const res = await fetch(`/backend/api/assignments?courseCode=${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/assignments?courseCode=${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         setAssignments(data.assignments || []);
@@ -543,7 +543,7 @@ export default function TeacherCourseWorkspacePage() {
   const fetchCourseNotices = useCallback(async () => {
     setIsNoticesLoading(true);
     try {
-      const res = await fetch(`/backend/api/notices?courseCode=${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/notices?courseCode=${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         setCourseNotices(data.notices || []);
@@ -559,7 +559,7 @@ export default function TeacherCourseWorkspacePage() {
   const fetchCourseClassTests = useCallback(async () => {
     setIsClassTestsLoading(true);
     try {
-      const res = await fetch(`/backend/api/class-tests?courseCode=${encodeURIComponent(courseCode)}`);
+      const res = await authFetch(`/backend/api/class-tests?courseCode=${encodeURIComponent(courseCode)}`);
       if (res.ok) {
         const data = await res.json();
         setClassTests(data.classTests || []);
@@ -630,7 +630,7 @@ export default function TeacherCourseWorkspacePage() {
 
     setIsSavingPlannedClasses(true);
     try {
-      const res = await fetch(`/backend/api/courses/code/${encodeURIComponent(courseCode)}/classes`, {
+      const res = await authFetch(`/backend/api/courses/code/${encodeURIComponent(courseCode)}/classes`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ totalClasses: count }),
@@ -789,7 +789,7 @@ export default function TeacherCourseWorkspacePage() {
         teacherEmail: user?.email || "",
       };
 
-      const res = await fetch("/backend/api/attendance/teacher/manual-session", {
+      const res = await authFetch("/backend/api/attendance/teacher/manual-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -823,7 +823,7 @@ export default function TeacherCourseWorkspacePage() {
     const timeSlot = session.timeSlot || "";
 
     try {
-      const res = await fetch("/backend/api/attendance/teacher/toggle-student", {
+      const res = await authFetch("/backend/api/attendance/teacher/toggle-student", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -883,7 +883,7 @@ export default function TeacherCourseWorkspacePage() {
     }
     setIsDeletingSession(true);
     try {
-      const res = await fetch(`/backend/api/attendance/teacher/session/${encodeURIComponent(sessionKey)}`, {
+      const res = await authFetch(`/backend/api/attendance/teacher/session/${encodeURIComponent(sessionKey)}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -1182,7 +1182,7 @@ export default function TeacherCourseWorkspacePage() {
         formData.append("file", materialFile);
       }
 
-      const res = await fetch("/backend/api/materials", {
+      const res = await authFetch("/backend/api/materials", {
         method: "POST",
         body: formData,
       });
@@ -1206,7 +1206,7 @@ export default function TeacherCourseWorkspacePage() {
   const handleDeleteMaterial = async (id) => {
     if (!window.confirm("Are you sure you want to delete this study material?")) return;
     try {
-      const res = await fetch(`/backend/api/materials/${id}`, { method: "DELETE" });
+      const res = await authFetch(`/backend/api/materials/${id}`, { method: "DELETE" });
       const data = await res.json();
       if (res.ok && data.success) {
         toast.success("Material deleted.");
@@ -1248,7 +1248,7 @@ export default function TeacherCourseWorkspacePage() {
         formData.append("file", assignmentFile);
       }
 
-      const res = await fetch("/backend/api/assignments", {
+      const res = await authFetch("/backend/api/assignments", {
         method: "POST",
         body: formData,
       });
@@ -1272,7 +1272,7 @@ export default function TeacherCourseWorkspacePage() {
   const handleDeleteAssignment = async (id) => {
     if (!window.confirm("Are you sure you want to delete this assignment and all its submissions?")) return;
     try {
-      const res = await fetch(`/backend/api/assignments/${id}`, { method: "DELETE" });
+      const res = await authFetch(`/backend/api/assignments/${id}`, { method: "DELETE" });
       const data = await res.json();
       if (res.ok && data.success) {
         toast.success("Assignment deleted.");
@@ -1294,7 +1294,7 @@ export default function TeacherCourseWorkspacePage() {
     setGradeInput("");
     setFeedbackInput("");
     try {
-      const res = await fetch(`/backend/api/assignments/${assignment._id || assignment.id}/submissions`);
+      const res = await authFetch(`/backend/api/assignments/${assignment._id || assignment.id}/submissions`);
       if (res.ok) {
         const data = await res.json();
         setSubmissions(data.submissions || []);
@@ -1328,14 +1328,14 @@ export default function TeacherCourseWorkspacePage() {
     try {
       let res;
       if (targetStudent.submissionId) {
-        res = await fetch(`/backend/api/assignments/submissions/${targetStudent.submissionId}/grade`, {
+        res = await authFetch(`/backend/api/assignments/submissions/${targetStudent.submissionId}/grade`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ marks: num, feedback: feedbackInput }),
         });
       } else {
         const assignmentId = selectedAssignment._id || selectedAssignment.id;
-        res = await fetch(`/backend/api/assignments/${assignmentId}/grade-student`, {
+        res = await authFetch(`/backend/api/assignments/${assignmentId}/grade-student`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1515,7 +1515,7 @@ export default function TeacherCourseWorkspacePage() {
     if (!id) return;
     if (!window.confirm(`Are you sure you want to remove the course notice "${notice.title}"?`)) return;
     try {
-      const res = await fetch(`/backend/api/notices/${id}`, { method: "DELETE" });
+      const res = await authFetch(`/backend/api/notices/${id}`, { method: "DELETE" });
       const data = await res.json();
       if (res.ok && data.success) {
         toast.success("Course notice removed");
@@ -1643,7 +1643,7 @@ export default function TeacherCourseWorkspacePage() {
         teacherEmail: user?.email || "",
       };
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -1665,7 +1665,7 @@ export default function TeacherCourseWorkspacePage() {
   const handleDeleteCT = async (ct) => {
     if (!window.confirm(`Are you sure you want to delete "${ct.title}"? All entered student marks for this test will be removed.`)) return;
     try {
-      const res = await fetch(`/backend/api/class-tests/${ct.id || ct._id}`, { method: "DELETE" });
+      const res = await authFetch(`/backend/api/class-tests/${ct.id || ct._id}`, { method: "DELETE" });
       const data = await res.json();
       if (res.ok && data.success) {
         toast.success("Class test deleted.");
@@ -1694,7 +1694,7 @@ export default function TeacherCourseWorkspacePage() {
     if (rosterStudents.length === 0) {
       try {
         const semesterNum = course?.semesterNum || 7;
-        const res = await fetch(
+        const res = await authFetch(
           `/backend/api/attendance/teacher/roster-report?courseCode=${encodeURIComponent(courseCode)}&semester=${semesterNum}`
         );
         if (res.ok) {
@@ -1773,7 +1773,7 @@ export default function TeacherCourseWorkspacePage() {
         remarks: entry.remarks || "",
       }));
 
-      const res = await fetch(`/backend/api/class-tests/${activeCTForGrading.id || activeCTForGrading._id}/marks`, {
+      const res = await authFetch(`/backend/api/class-tests/${activeCTForGrading.id || activeCTForGrading._id}/marks`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ marks: formatted }),
@@ -2102,9 +2102,9 @@ export default function TeacherCourseWorkspacePage() {
           <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block" />
 
           {/* Quick Course Switcher Dropdown */}
-          <div className="relative group/switcher flex items-center gap-2">
+          <div className="relative group/switcher flex flex-wrap items-center gap-2 max-w-full">
             <span className="text-xs font-bold text-slate-400">Course Workspace:</span>
-            <div className="relative inline-block">
+            <div className="relative inline-block max-w-full min-w-0">
               <select
                 value={courseCode}
                 onChange={(e) => {
@@ -2113,7 +2113,7 @@ export default function TeacherCourseWorkspacePage() {
                     router.push(`/dashboard/teacher/courses/${encodeURIComponent(targetCode)}`);
                   }
                 }}
-                className="appearance-none font-mono text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl px-3 py-1.5 pr-8 outline-none cursor-pointer hover:border-indigo-400 transition-colors"
+                className="appearance-none max-w-full truncate font-mono text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl px-3 py-1.5 pr-8 outline-none cursor-pointer hover:border-indigo-400 transition-colors"
               >
                 <option value={courseCode}>{courseCode} • {course?.title || "Active Course"}</option>
                 {teacherCourses
@@ -2161,10 +2161,10 @@ export default function TeacherCourseWorkspacePage() {
       </div>
 
       {/* ── COURSE WORKSPACE HERO CARD (LIGHT & DARK THEME EXCELLENCE) ── */}
-      <div className="relative overflow-hidden rounded-[2.5rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl text-slate-900 dark:text-white p-7 sm:p-9 shadow-sm border border-slate-200/90 dark:border-white/10 transition-colors">
+      <div className="relative overflow-hidden rounded-3xl sm:rounded-[2.5rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl text-slate-900 dark:text-white p-5 xs:p-6 sm:p-9 shadow-sm border border-slate-200/90 dark:border-white/10 transition-colors">
         {/* Decorative background glow accents */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/[0.05] dark:bg-indigo-600/15 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-sky-500/[0.04] dark:bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-56 sm:w-96 h-56 sm:h-96 bg-indigo-500/[0.05] dark:bg-indigo-600/15 rounded-full blur-2xl sm:blur-3xl transform-gpu pointer-events-none -mr-12 sm:-mr-20 -mt-12 sm:-mt-20" />
+        <div className="absolute bottom-0 left-1/3 w-48 sm:w-80 h-48 sm:h-80 bg-sky-500/[0.04] dark:bg-sky-500/10 rounded-full blur-2xl sm:blur-3xl transform-gpu pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
           <div className="space-y-4 max-w-3xl">
@@ -2296,7 +2296,7 @@ export default function TeacherCourseWorkspacePage() {
         </div>
 
         {/* ── COURSE KEY PERFORMANCE METRICS (INTERACTIVE STAT CARDS) ───────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mt-8 pt-6 border-t border-slate-200/80 dark:border-white/10">
+        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-slate-200/80 dark:border-white/10">
           {/* Card 1: Classes Held & Semester Target */}
           <div
             onClick={() => setShowSessionsModal(true)}
@@ -2638,7 +2638,7 @@ export default function TeacherCourseWorkspacePage() {
           TAB 0: COURSE NOTICES & ANNOUNCEMENTS
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "notices" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           {!isRelatedTeacher ? (
             <div className="py-16 text-center rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-dashed border-amber-200 dark:border-amber-900/40 p-8 space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center mx-auto text-amber-600 dark:text-amber-400">
@@ -2788,7 +2788,7 @@ export default function TeacherCourseWorkspacePage() {
           </div>
 
           {/* Main Attendance Card */}
-          <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+          <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold mb-1">
@@ -3330,7 +3330,7 @@ export default function TeacherCourseWorkspacePage() {
 
           {/* Past Conducted Sessions History Cards */}
           {rosterData?.sessions && rosterData.sessions.length > 0 && (
-            <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4 transition-colors">
+            <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4 transition-colors">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
@@ -3398,7 +3398,7 @@ export default function TeacherCourseWorkspacePage() {
           TAB 2: STUDY MATERIALS & NOTES REPOSITORY
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "materials" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-1">
@@ -3576,7 +3576,7 @@ export default function TeacherCourseWorkspacePage() {
           TAB 3: CONTINUOUS TASKS & ASSIGNMENTS (COURSE WORKSPACE)
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "assignments" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 text-xs font-semibold mb-1">
@@ -3602,7 +3602,7 @@ export default function TeacherCourseWorkspacePage() {
           </div>
 
           {/* Quick Course Assessment Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Course Tasks</span>
               <p className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{assignments.length} Published</p>
@@ -3789,7 +3789,7 @@ export default function TeacherCourseWorkspacePage() {
           TAB 4.5: OFFLINE CLASS TESTS (CT) & ROLL-WISE MARKS
           ════════════════════════════════════════════════════════════════ */}
       {activeTab === "class-tests" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
               <div className="flex items-center gap-2">
@@ -3911,7 +3911,7 @@ export default function TeacherCourseWorkspacePage() {
                     </div>
 
                     {/* Class Test Statistics Strip */}
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-3 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
+                    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-5 gap-3 pt-3 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
                       <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-700/60">
                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Evaluated</span>
                         <span className="font-extrabold text-slate-900 dark:text-white">
@@ -3976,7 +3976,7 @@ export default function TeacherCourseWorkspacePage() {
       )}
 
       {activeTab === "schedule" && (
-        <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+        <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
           <div>
             <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -4088,7 +4088,7 @@ export default function TeacherCourseWorkspacePage() {
           </div>
 
           {/* Center Quick Jump Numbered Pills */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
             {TEACHER_COURSE_PAGES.map((page) => {
               const isCurrent = page.id === activeTab;
               return (
@@ -4142,11 +4142,11 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
         >
           <div 
             data-lenis-prevent
-            className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 max-h-[92vh] overflow-y-auto overscroll-contain scrollbar-thin"
+            className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain scrollbar-thin"
           >
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
@@ -4386,11 +4386,11 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
         >
           <div 
             data-lenis-prevent
-            className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-6 max-h-[90vh] overflow-y-auto overscroll-contain scrollbar-thin"
+            className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 sm:space-y-6 max-h-[90dvh] overflow-y-auto overscroll-contain scrollbar-thin"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -4423,7 +4423,7 @@ export default function TeacherCourseWorkspacePage() {
             </div>
 
             {/* Quick Stats Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Classes Attended</span>
                 <span className="text-xl font-black text-indigo-600 dark:text-indigo-400">
@@ -4607,11 +4607,11 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
         >
           <div 
             data-lenis-prevent
-            className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 max-h-[90vh] overflow-y-auto overscroll-contain scrollbar-thin"
+            className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5 max-h-[90dvh] overflow-y-auto overscroll-contain scrollbar-thin"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
@@ -4745,9 +4745,9 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
         >
-          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 max-h-[90vh] overflow-y-auto overscroll-contain scrollbar-thin">
+          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5 max-h-[90dvh] overflow-y-auto overscroll-contain scrollbar-thin">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center">
@@ -4846,9 +4846,9 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
         >
-          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 max-h-[90vh] overflow-y-auto overscroll-contain scrollbar-thin">
+          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5 max-h-[90dvh] overflow-y-auto overscroll-contain scrollbar-thin">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-sky-100 dark:bg-sky-950/60 text-sky-600 flex items-center justify-center">
@@ -4957,9 +4957,9 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
         >
-          <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 max-h-[92vh] overflow-y-auto overscroll-contain scrollbar-thin">
+          <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain scrollbar-thin">
             {/* Modal Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
@@ -4996,7 +4996,7 @@ export default function TeacherCourseWorkspacePage() {
             </div>
 
             {/* Assessment Metrics Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Roster</span>
                 <span className="text-base font-black text-slate-900 dark:text-white mt-0.5 block">
@@ -5330,9 +5330,9 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in overscroll-contain"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden transition-all">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-y-auto max-h-[90dvh] overscroll-contain transition-colors">
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
@@ -5442,9 +5442,9 @@ export default function TeacherCourseWorkspacePage() {
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in overscroll-contain"
         >
-          <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-6 max-h-[90vh] overflow-y-auto overscroll-contain scrollbar-thin">
+          <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 sm:space-y-6 max-h-[90dvh] overflow-y-auto overscroll-contain scrollbar-thin">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -5587,8 +5587,8 @@ export default function TeacherCourseWorkspacePage() {
 
       {/* ── MODAL 10: CREATE / EDIT CLASS TEST (OFFLINE) ──────────────── */}
       {showCTModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl space-y-5 animate-scaleUp">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn overscroll-contain">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 xs:p-5 sm:p-7 max-w-lg w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl space-y-5 animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -5715,10 +5715,10 @@ export default function TeacherCourseWorkspacePage() {
 
       {/* ── MODAL 11: ROLL-WISE CLASS TEST MARKS ENTRY & GRADING SHEET ── */}
       {activeCTForGrading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-scaleUp">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-fadeIn overscroll-contain">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl max-w-5xl w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-scaleUp">
             {/* Modal Header */}
-            <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-800/30">
+            <div className="px-4 xs:px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 sm:gap-4 bg-slate-50/50 dark:bg-slate-800/30">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
@@ -5775,7 +5775,7 @@ export default function TeacherCourseWorkspacePage() {
                 validMarks.length > 0 ? Math.min(...validMarks).toFixed(1) : "—";
 
               return (
-                <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+                <div className="px-4 xs:px-5 sm:px-6 py-3 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-5 gap-3 text-center">
                   <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs">
                     <p className="text-[11px] font-semibold text-slate-400 uppercase">Enrolled</p>
                     <p className="text-base font-extrabold text-slate-800 dark:text-slate-100">{totalEnrolled}</p>
@@ -5808,7 +5808,7 @@ export default function TeacherCourseWorkspacePage() {
 
             {/* Filter and Action Toolbar */}
             <div className="px-6 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <div className="relative flex-1 w-full sm:w-auto sm:min-w-[200px] max-w-sm">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"

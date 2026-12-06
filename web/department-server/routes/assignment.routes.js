@@ -6,8 +6,12 @@ const path = require('path');
 const fs = require('fs');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { requireStudent, requireTeacher, resolveCallerAuthority, noStore } = require('../middleware/roles');
+const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
 
 const router = express.Router();
+router.use(noStore);
 
 // Ensure upload directories exist
 const assignmentsDir = path.join(__dirname, '..', 'uploads', 'assignments');
@@ -29,15 +33,17 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
+  fileFilter: createSafeFileFilter(),
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
 });
 
 // ── GET /api/assignments ──────────────────────────────────────
 // Query: ?semester=7&courseCode=CSE4201&teacherEmail=...&studentEmail=...
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
     const { assignments, assignmentSubmissions } = getCollections();
     const { semester, courseCode, teacherEmail, studentEmail } = req.query;
+    const authority = await resolveCallerAuthority(req);
 
     const query = {};
     if (semester && semester !== 'all') {
@@ -54,19 +60,22 @@ router.get('/', async (req, res) => {
       query.$or = semConditions;
     }
     if (courseCode) {
-      const clean = String(courseCode).replace(/[\s-]/g, '');
+      const clean = escapeRegex(String(courseCode).replace(/[\s-]/g, ''));
       query.courseCode = { $regex: clean.split('').join('\\s*'), $options: 'i' };
     }
     if (teacherEmail) query.teacherEmail = teacherEmail;
 
     const list = await assignments.find(query).sort({ createdAt: -1 }).toArray();
 
-    // If studentEmail is supplied, attach their submission state
+    // Non-teacher callers may only read their own submission state (never enumerate other submissions)
+    const effectiveStudentEmail = (!authority.isTeacher && !authority.isAdmin)
+      ? authority.email
+      : (studentEmail ? String(studentEmail).trim() : '');
+
     let results = list;
-    if (studentEmail) {
-      const cleanEmail = String(studentEmail).trim();
+    if (effectiveStudentEmail) {
       const mySubmissions = await assignmentSubmissions
-        .find({ studentEmail: { $regex: `^${cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, $options: 'i' } })
+        .find({ studentEmail: { $regex: `^${escapeRegex(effectiveStudentEmail)}$`, $options: 'i' } })
         .toArray();
       const submissionMap = new Map();
       mySubmissions.forEach((sub) => {
@@ -104,7 +113,7 @@ router.get('/', async (req, res) => {
 });
 
 // ── POST /api/assignments (Teacher Creates Assignment) ────────
-router.post('/', upload.single('file'), async (req, res) => {
+router.post('/', verifyToken, requireTeacher, upload.single('file'), async (req, res) => {
   try {
     const { assignments } = getCollections();
     const {
@@ -168,7 +177,7 @@ router.post('/', upload.single('file'), async (req, res) => {
 });
 
 // ── DELETE /api/assignments/:id ──────────────────────────────
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { assignments, assignmentSubmissions } = getCollections();
     const { id } = req.params;
@@ -214,11 +223,16 @@ router.delete('/:id', async (req, res) => {
 });
 
 // ── POST /api/assignments/:id/submit (Student Submits or Resubmits Work) ───
-router.post('/:id/submit', upload.single('file'), async (req, res) => {
+router.post('/:id/submit', verifyToken, requireStudent({ approved: true }), upload.single('file'), async (req, res) => {
   try {
     const { assignments, assignmentSubmissions } = getCollections();
     const { id } = req.params;
-    const { studentId, studentName, studentEmail, batch, semester } = req.body;
+    // Derive student identity strictly from verified student record to prevent impersonation
+    const studentEmail = req.student.email;
+    const studentId = req.student.studentId || req.body.studentId || '';
+    const studentName = req.student.name || req.body.studentName || 'Student';
+    const batch = req.student.batch || req.body.batch || '';
+    const semester = req.student.semester || req.body.semester || '';
     const notes = (req.body.notes || req.body.comment || '').trim();
 
     if (!ObjectId.isValid(id)) {
@@ -343,7 +357,7 @@ router.post('/:id/submit', upload.single('file'), async (req, res) => {
 });
 
 // ── GET /api/assignments/:id/submissions (Teacher views submissions roll-wise)
-router.get('/:id/submissions', async (req, res) => {
+router.get('/:id/submissions', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { assignments, assignmentSubmissions, users } = getCollections();
     const { id } = req.params;
@@ -507,7 +521,7 @@ async function performGrading(subId, marks, feedback) {
 }
 
 // ── POST /api/assignments/:id/submissions/:subId/grade ────────
-router.post('/:id/submissions/:subId/grade', async (req, res) => {
+router.post('/:id/submissions/:subId/grade', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { subId } = req.params;
     const { marks, feedback } = req.body;
@@ -541,12 +555,12 @@ const handleDirectGrading = async (req, res) => {
   }
 };
 
-router.patch('/submissions/:subId/grade', handleDirectGrading);
-router.post('/submissions/:subId/grade', handleDirectGrading);
+router.patch('/submissions/:subId/grade', verifyToken, requireTeacher, handleDirectGrading);
+router.post('/submissions/:subId/grade', verifyToken, requireTeacher, handleDirectGrading);
 
 // ── POST /api/assignments/:id/grade-student ───────────────────
 // Allows teacher to award marks to any student directly by studentId/email (e.g., offline work or 0 for missing)
-router.post('/:id/grade-student', async (req, res) => {
+router.post('/:id/grade-student', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { assignments, assignmentSubmissions } = getCollections();
     const { id } = req.params;

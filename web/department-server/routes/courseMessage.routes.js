@@ -7,9 +7,11 @@ const path = require('path');
 const fs = require('fs');
 const { getCollections } = require('../config/db');
 const { verifyToken } = require('../middleware/auth');
-const { adminEmails } = require('../config/attendance');
+const { requireTeacher, resolveCallerAuthority, noStore } = require('../middleware/roles');
+const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
 
 const router = express.Router();
+router.use(noStore);
 
 // Ensure upload directory exists for course messages (audio, video, documents, files)
 const messagesUploadDir = path.join(__dirname, '..', 'uploads', 'course-messages');
@@ -31,6 +33,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
+  fileFilter: createSafeFileFilter(),
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB max limit
 });
 
@@ -103,10 +106,11 @@ async function resolveCourseTeacher(courseCode) {
   // 2. Check courses collection
   const course = await courses.findOne(getCourseCodeFilter(rawCode, 'code'));
   if (course?.faculty) {
+    const safeFaculty = escapeRegex(course.faculty);
     const tDoc = await teachers.findOne({
       $or: [
-        { name: { $regex: `^${course.faculty}$`, $options: 'i' } },
-        { email: { $regex: `^${course.faculty}$`, $options: 'i' } },
+        { name: { $regex: `^${safeFaculty}$`, $options: 'i' } },
+        { email: { $regex: `^${safeFaculty}$`, $options: 'i' } },
       ],
     });
     return {
@@ -129,14 +133,20 @@ async function resolveCourseTeacher(courseCode) {
 // Retrieve all messages for a given (courseCode, studentEmail) conversation thread
 router.get('/thread', verifyToken, async (req, res) => {
   try {
-    const { courseMessages, students, teachers } = getCollections();
+    const { courseMessages, students } = getCollections();
     const { courseCode, studentEmail } = req.query;
 
     if (!courseCode || !studentEmail) {
       return res.status(400).json({ error: 'courseCode and studentEmail are required.' });
     }
 
+    const authority = await resolveCallerAuthority(req);
     const sEmail = String(studentEmail).trim().toLowerCase();
+
+    if (!authority.isTeacher && !authority.isAdmin && authority.email !== sEmail) {
+      return res.status(403).json({ error: 'Forbidden: You can only view your own course messages.' });
+    }
+
     const query = {
       ...getCourseCodeFilter(courseCode, 'courseCode'),
       studentEmail: sEmail,
@@ -144,10 +154,8 @@ router.get('/thread', verifyToken, async (req, res) => {
 
     const messages = await courseMessages.find(query).sort({ createdAt: 1 }).toArray();
 
-    // Determine caller role and auto-mark incoming unread messages as read
-    const callerEmail = (req.user?.email || '').trim().toLowerCase();
-    const callerRole = req.user?.role || '';
-    const isStudentCaller = callerEmail === sEmail;
+    // Auto-mark incoming unread messages as read using server-verified authority
+    const isStudentCaller = !authority.isTeacher && !authority.isAdmin;
 
     const unreadRoleToMark = isStudentCaller ? 'teacher' : 'student';
     await courseMessages.updateMany(
@@ -272,17 +280,21 @@ router.post('/send', verifyToken, upload.single('file'), async (req, res) => {
       return res.status(400).json({ error: 'Either a text message or a file is required.' });
     }
 
-    const callerEmail = (req.user?.email || '').trim().toLowerCase();
+    const authority = await resolveCallerAuthority(req);
+    if (authority.isBlocked) {
+      return res.status(403).json({ error: 'Your account is awaiting approval.' });
+    }
+
+    const callerEmail = authority.email;
     const callerName = req.user?.name || '';
     const cleanCourseCode = String(courseCode).trim().toUpperCase();
     const sEmail = String(studentEmail).trim().toLowerCase();
 
-    // Determine sender role
-    const isTeacherSender =
-      senderRole === 'teacher' ||
-      req.user?.role === 'teacher' ||
-      req.user?.role === 'admin' ||
-      callerEmail !== sEmail;
+    // Derive authoritative sender role on server (never trust client-supplied senderRole)
+    const isTeacherSender = authority.isTeacher || authority.isAdmin;
+    if (!isTeacherSender && callerEmail !== sEmail) {
+      return res.status(403).json({ error: 'Forbidden: You cannot send messages inside another student thread.' });
+    }
 
     const actualSenderRole = isTeacherSender ? 'teacher' : 'student';
 
@@ -348,7 +360,7 @@ router.post('/send', verifyToken, upload.single('file'), async (req, res) => {
 
 // ── GET /api/course-messages/teacher-conversations ───────────────────
 // For course teacher: list all student conversation threads for this course
-router.get('/teacher-conversations', verifyToken, async (req, res) => {
+router.get('/teacher-conversations', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { courseMessages, students, courses, routines } = getCollections();
     const { courseCode } = req.query;
@@ -472,14 +484,20 @@ router.get('/teacher-conversations', verifyToken, async (req, res) => {
 router.post('/mark-read', verifyToken, async (req, res) => {
   try {
     const { courseMessages } = getCollections();
-    const { courseCode, studentEmail, readerRole } = req.body || {};
+    const { courseCode, studentEmail } = req.body || {};
 
-    if (!courseCode || !studentEmail || !readerRole) {
-      return res.status(400).json({ error: 'courseCode, studentEmail, and readerRole are required.' });
+    if (!courseCode || !studentEmail) {
+      return res.status(400).json({ error: 'courseCode and studentEmail are required.' });
     }
 
+    const authority = await resolveCallerAuthority(req);
     const sEmail = String(studentEmail).trim().toLowerCase();
-    const unreadSenderRole = readerRole === 'teacher' ? 'student' : 'teacher';
+    if (!authority.isTeacher && !authority.isAdmin && authority.email !== sEmail) {
+      return res.status(403).json({ error: 'Forbidden.' });
+    }
+
+    const isTeacherCaller = authority.isTeacher || authority.isAdmin;
+    const unreadSenderRole = isTeacherCaller ? 'student' : 'teacher';
 
     const updateRes = await courseMessages.updateMany(
       {
@@ -508,19 +526,20 @@ router.post('/mark-read', verifyToken, async (req, res) => {
 router.get('/unread-count', verifyToken, async (req, res) => {
   try {
     const { courseMessages } = getCollections();
-    const { courseCode, studentEmail, role } = req.query;
+    const { courseCode } = req.query;
+    const authority = await resolveCallerAuthority(req);
 
     const query = {};
     if (courseCode) {
       Object.assign(query, getCourseCodeFilter(courseCode, 'courseCode'));
     }
 
-    if (role === 'student' && studentEmail) {
-      query.studentEmail = String(studentEmail).trim().toLowerCase();
-      query.senderRole = 'teacher';
-      query.isRead = false;
-    } else if (role === 'teacher') {
+    if (authority.isTeacher || authority.isAdmin) {
       query.senderRole = 'student';
+      query.isRead = false;
+    } else {
+      query.studentEmail = authority.email;
+      query.senderRole = 'teacher';
       query.isRead = false;
     }
 
@@ -537,14 +556,19 @@ router.delete('/:id', verifyToken, async (req, res) => {
   try {
     const { courseMessages } = getCollections();
     const { id } = req.params;
+    const authority = await resolveCallerAuthority(req);
 
-    const result = await courseMessages.deleteOne({
-      _id: ObjectId.isValid(id) ? new ObjectId(id) : id,
-    });
-
-    if (result.deletedCount === 0) {
+    const filter = { _id: ObjectId.isValid(id) ? new ObjectId(id) : id };
+    const existing = await courseMessages.findOne(filter);
+    if (!existing) {
       return res.status(404).json({ error: 'Message not found.' });
     }
+
+    if (!authority.isAdmin && String(existing.senderEmail || '').toLowerCase() !== authority.email) {
+      return res.status(403).json({ error: 'Forbidden: You can only delete your own messages.' });
+    }
+
+    await courseMessages.deleteOne(filter);
 
     res.json({ success: true, message: 'Message deleted successfully.' });
   } catch (err) {

@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import { authFetch } from "@/lib/api";
 import NoticeCard from "./NoticeCard";
 import NoticeModal from "./NoticeModal";
 import CourseNoticeModal from "./CourseNoticeModal";
@@ -106,7 +107,7 @@ export default function NoticeBoardSection({
       const params = new URLSearchParams();
       if (user.email) params.set("email", user.email);
       if (user.name) params.set("teacherName", user.name);
-      fetch(`/backend/api/teacher/routine?${params.toString()}`)
+      authFetch(`/backend/api/teacher/routine?${params.toString()}`)
         .then((r) => (r.ok ? r.json() : []))
         .then((slots) => {
           if (Array.isArray(slots)) {
@@ -144,7 +145,8 @@ export default function NoticeBoardSection({
   const fetchNotices = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/backend/api/notices", {
+      const fetchFn = user?.email ? authFetch : fetch;
+      const res = await fetchFn("/backend/api/notices", {
         cache: "no-store",
       });
       const data = await res.json();
@@ -202,7 +204,7 @@ export default function NoticeBoardSection({
     if (!window.confirm(`Delete "${notice.title}"?`)) return;
 
     try {
-      const res = await fetch(`/backend/api/notices/${noticeId}`, {
+      const res = await authFetch(`/backend/api/notices/${noticeId}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -385,7 +387,7 @@ export default function NoticeBoardSection({
   return (
     <div
       id="notices"
-      className="p-6 sm:p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6"
+      className="p-4 sm:p-6 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6"
     >
       {/* ── Section Main Header ────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
@@ -515,7 +517,7 @@ export default function NoticeBoardSection({
             </div>
 
             {/* Keyword Search Input */}
-            <div className="relative flex-1 max-w-md">
+            <div className="relative w-full lg:flex-1 lg:max-w-md">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
@@ -541,7 +543,7 @@ export default function NoticeBoardSection({
           {/* SECTION 1: COURSE & ACADEMIC NOTICES (Given by Course Teacher) */}
           {/* ════════════════════════════════════════════════════════════ */}
           {(activeSection === "all" || activeSection === "course") && (
-            <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-indigo-50/50 via-purple-50/30 to-slate-50/40 dark:from-indigo-950/20 dark:via-purple-950/10 dark:to-slate-900/40 border border-indigo-100/90 dark:border-indigo-900/40 space-y-4">
+            <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-indigo-50/50 via-purple-50/30 to-slate-50/40 dark:from-indigo-950/20 dark:via-purple-950/10 dark:to-slate-900/40 border border-indigo-100/90 dark:border-indigo-900/40 space-y-4">
               {/* Subsection Header */}
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-indigo-100/80 dark:border-white/5">
                 <div className="flex items-center gap-3">

@@ -25,6 +25,7 @@ const ACTIVE_STEPS = ['left', 'right'];
 const COUNTED_FAILURES = new Set([
   'TURN_NOT_DETECTED',
   'BLINK_NOT_DETECTED',
+  'STATIC_FRAMES',
   'IDENTITY_SWITCH',
   'MULTIPLE_FACES',
   'FACE_MISMATCH',
@@ -128,7 +129,7 @@ async function issueChallenge({ userId, purpose, scopeKey }) {
     userId,
     purpose,
     scopeKey,
-    steps: ['center', 'left', 'right'],
+    steps: ['center', ...shuffled(ACTIVE_STEPS), 'blink'],
     createdAt: now,
     expiresAt: new Date(now.getTime() + cfg.challengeTtlSeconds * 1000),
     usedAt: null,

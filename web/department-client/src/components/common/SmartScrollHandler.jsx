@@ -16,53 +16,57 @@ export function SmartScrollHandler() {
     if (typeof window === "undefined") return;
 
     // 1. Smart horizontal wheel scrolling on overflowing tables & containers
+    // Avoid calling getComputedStyle inside every wheel event to prevent forced style recalcs.
     const handleWheel = (e) => {
-      // Find closest scrollable container
-      let target = e.target;
-      while (target && target !== document.body && target !== document.documentElement) {
-        // Skip form inputs, textareas, sliders
-        const tagName = target.tagName?.toLowerCase();
-        if (tagName === "textarea" || tagName === "input" || tagName === "select") {
-          return;
-        }
+      if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) {
+        return;
+      }
 
-        const style = window.getComputedStyle(target);
-        const overflowX = style.overflowX;
-        const overflowY = style.overflowY;
+      const rawTarget = e.target;
+      if (!rawTarget || typeof rawTarget.closest !== "function") return;
 
-        const isHorizontalScrollable = 
-          (overflowX === "auto" || overflowX === "scroll" || target.classList.contains("overflow-x-auto") || target.hasAttribute("data-smart-scroll")) &&
-          target.scrollWidth > target.clientWidth + 2;
+      // Skip form inputs, textareas, selects
+      if (rawTarget.closest("textarea, input, select")) {
+        return;
+      }
 
-        const isVerticalScrollable = 
-          (overflowY === "auto" || overflowY === "scroll" || target.classList.contains("overflow-y-auto")) &&
-          target.scrollHeight > target.clientHeight + 2;
+      let container = rawTarget.closest(
+        ".overflow-x-auto, .overflow-auto, [data-smart-scroll], .smart-scroll-container"
+      );
 
-        // If hovering over a container that can scroll horizontally
-        if (isHorizontalScrollable && !isVerticalScrollable && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-          const maxScrollLeft = target.scrollWidth - target.clientWidth;
-          const currentLeft = target.scrollLeft;
+      while (container && container !== document.body && container !== document.documentElement) {
+        const isHorizontalScrollable = container.scrollWidth > container.clientWidth + 2;
+        const isVerticalScrollable =
+          (container.classList.contains("overflow-y-auto") || container.classList.contains("overflow-auto")) &&
+          container.scrollHeight > container.clientHeight + 2;
 
-          // If we can scroll in the wheel's direction
+        if (isHorizontalScrollable && !isVerticalScrollable) {
+          const maxScrollLeft = container.scrollWidth - container.clientWidth;
+          const currentLeft = container.scrollLeft;
+
           if ((e.deltaY > 0 && currentLeft < maxScrollLeft - 1) || (e.deltaY < 0 && currentLeft > 1)) {
-            target.scrollLeft += e.deltaY;
+            container.scrollLeft += e.deltaY;
             e.preventDefault();
             return;
           }
         }
 
-        target = target.parentElement;
+        const parent = container.parentElement;
+        container = parent
+          ? parent.closest(".overflow-x-auto, .overflow-auto, [data-smart-scroll], .smart-scroll-container")
+          : null;
       }
     };
 
     // 2. Modal Body Scroll Lock: automatically detect modal presence and lock background
+    let modalCheckRaf = null;
     const updateModalScrollLock = () => {
-      const activeModal = document.querySelector('[role="dialog"], .fixed.inset-0.z-50');
-      if (activeModal) {
-        document.body.classList.add("modal-open");
-      } else {
-        document.body.classList.remove("modal-open");
-      }
+      if (modalCheckRaf !== null) return;
+      modalCheckRaf = window.requestAnimationFrame(() => {
+        modalCheckRaf = null;
+        const activeModal = document.querySelector('[role="dialog"], .fixed.inset-0.z-50');
+        document.body.classList.toggle("modal-open", Boolean(activeModal));
+      });
     };
 
     const observer = new MutationObserver(updateModalScrollLock);
@@ -76,6 +80,9 @@ export function SmartScrollHandler() {
     return () => {
       window.removeEventListener("wheel", handleWheel);
       observer.disconnect();
+      if (modalCheckRaf !== null) {
+        window.cancelAnimationFrame(modalCheckRaf);
+      }
       document.body.classList.remove("modal-open");
     };
   }, []);

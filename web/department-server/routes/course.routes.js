@@ -2,22 +2,27 @@ const express = require('express');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
 const { SEMESTER_COURSES, SEMESTER_LABELS } = require('../data/courses');
+const { verifyToken } = require('../middleware/auth');
+const { requireAdmin, requireTeacher, noStore } = require('../middleware/roles');
+const { escapeRegex } = require('../middleware/security');
 
 const router = express.Router();
+router.use(noStore);
 
 // GET all courses
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
     const { courses } = getCollections();
     const { semester, search } = req.query;
     const query = {};
 
     if (semester) {
+      const safeSem = escapeRegex(String(semester).trim());
       const semNumMatch = String(semester).match(/\d+/);
       const semNum = semNumMatch ? parseInt(semNumMatch[0], 10) : null;
       query.$or = [
         { semester: semester },
-        { semester: { $regex: semester, $options: 'i' } }
+        { semester: { $regex: safeSem, $options: 'i' } }
       ];
       if (semNum) {
         query.$or.push({ semesterNum: semNum });
@@ -29,9 +34,10 @@ router.get('/', async (req, res) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search).trim());
       const searchCondition = [
-        { code: { $regex: search, $options: 'i' } },
-        { title: { $regex: search, $options: 'i' } }
+        { code: { $regex: safeSearch, $options: 'i' } },
+        { title: { $regex: safeSearch, $options: 'i' } }
       ];
       if (query.$or) {
         query.$and = [{ $or: query.$or }, { $or: searchCondition }];
@@ -81,7 +87,7 @@ function getCourseCodeFilter(codeParam, fieldName = 'code') {
 }
 
 // GET /api/courses/code/:code - Fetch single course details & schedule slots
-router.get('/code/:code', async (req, res) => {
+router.get('/code/:code', verifyToken, async (req, res) => {
   try {
     const { courses, routines } = getCollections();
     const rawCode = decodeURIComponent(req.params.code).trim();
@@ -144,8 +150,8 @@ router.get('/code/:code', async (req, res) => {
   }
 });
 
-// Seed all curriculum courses (Semesters 1-8)
-router.post('/seed-all', async (req, res) => {
+// Seed all curriculum courses (Semesters 1-8 - Admin only)
+router.post('/seed-all', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { courses } = getCollections();
     let count = 0;
@@ -180,8 +186,8 @@ router.post('/seed-all', async (req, res) => {
   }
 });
 
-// POST new course
-router.post('/', async (req, res) => {
+// POST new course (Admin only - allows assigning any registered faculty member)
+router.post('/', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { courses, teachers } = getCollections();
     const { code, title, credits, semester, faculty } = req.body;
@@ -189,20 +195,30 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: "Course code and title are required" });
     }
 
-    const ALLOWED_TEACHERS = ["A", "B", "C"];
     let finalFaculty = faculty?.trim() || "Dept Faculty Member";
-    if (finalFaculty && !finalFaculty.toLowerCase().includes("faculty") && !finalFaculty.toLowerCase().includes("pool")) {
-      const isAllowed = ALLOWED_TEACHERS.includes(finalFaculty.toUpperCase()) || 
-                        ALLOWED_TEACHERS.some(t => finalFaculty.toUpperCase() === `TEACHER ${t}`);
-      if (!isAllowed) {
+    if (
+      finalFaculty &&
+      !finalFaculty.toLowerCase().includes("faculty") &&
+      !finalFaculty.toLowerCase().includes("pool") &&
+      !finalFaculty.toLowerCase().includes("unassigned")
+    ) {
+      const stripped = finalFaculty.replace(/^teacher\s+/i, '').trim();
+      const safeName = escapeRegex(stripped);
+      const dbTeacher = await teachers.findOne({
+        status: { $ne: 'rejected' },
+        $or: [
+          { name: { $regex: `^${safeName}$`, $options: 'i' } },
+          { name: { $regex: `^${escapeRegex(finalFaculty)}$`, $options: 'i' } },
+          { teacherId: stripped },
+          { email: finalFaculty.toLowerCase() },
+        ],
+      });
+      if (!dbTeacher) {
         return res.status(400).json({
-          error: "Teacher assignment error: Only Teacher A, Teacher B, or Teacher C can be assigned to a course. All other selections are not allowed."
+          error: `Teacher "${finalFaculty}" was not found in registered faculty. Please choose an existing faculty member or "Dept Faculty Member".`,
         });
       }
-      const dbTeacher = await teachers.findOne({
-        name: { $regex: `^${finalFaculty.toUpperCase().replace(/^TEACHER\s+/i, '')}$`, $options: 'i' }
-      });
-      if (dbTeacher) finalFaculty = dbTeacher.name;
+      finalFaculty = dbTeacher.name;
     }
 
     const semNumMatch = String(semester || "").match(/\d+/);
@@ -223,30 +239,36 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PATCH /api/courses/:id/faculty - Assign teacher (strictly A, B, or C) to course and sync related routine slots
-router.patch('/:id/faculty', async (req, res) => {
+// PATCH /api/courses/:id/faculty - Assign any registered teacher to course and sync related routine slots
+router.patch('/:id/faculty', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { courses, routines, teachers } = getCollections();
     const { id } = req.params;
     const { faculty } = req.body;
 
+    if (!ObjectId.isValid(id)) return res.status(400).json({ error: "Invalid course ID" });
     const courseDoc = await courses.findOne({ _id: new ObjectId(id) });
     if (!courseDoc) return res.status(404).json({ error: "Course not found" });
 
-    const ALLOWED_TEACHERS = ["A", "B", "C"];
     let assignedTeacher = null;
 
     if (faculty && String(faculty).trim() !== "" && !String(faculty).toLowerCase().includes("unassigned") && !String(faculty).toLowerCase().includes("dept faculty")) {
-      const cleanUpper = String(faculty).trim().toUpperCase().replace(/^TEACHER\s+/i, '');
-      if (!ALLOWED_TEACHERS.includes(cleanUpper)) {
+      const rawFaculty = String(faculty).trim();
+      const stripped = rawFaculty.replace(/^teacher\s+/i, '').trim();
+      assignedTeacher = await teachers.findOne({
+        status: { $ne: 'rejected' },
+        $or: [
+          { name: { $regex: `^${escapeRegex(stripped)}$`, $options: 'i' } },
+          { name: { $regex: `^${escapeRegex(rawFaculty)}$`, $options: 'i' } },
+          { teacherId: stripped },
+          { email: rawFaculty.toLowerCase() },
+        ],
+      });
+      if (!assignedTeacher) {
         return res.status(400).json({
-          error: "Teacher assignment error: Only Teacher A, Teacher B, or Teacher C can be assigned to a course. All other selections are not allowed."
+          error: `Selected instructor "${rawFaculty}" was not found in approved faculty directory.`,
         });
       }
-
-      assignedTeacher = await teachers.findOne({
-        name: { $regex: `^${cleanUpper}$`, $options: 'i' }
-      });
     }
 
     const finalFacultyName = assignedTeacher ? assignedTeacher.name : "Dept Faculty Member";
@@ -297,7 +319,7 @@ router.patch('/:id/faculty', async (req, res) => {
 });
 
 // PATCH /api/courses/code/:code/classes - Edit how many classes will be held for this course
-router.patch('/code/:code/classes', async (req, res) => {
+router.patch('/code/:code/classes', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { courses } = getCollections();
     const rawCode = decodeURIComponent(req.params.code).trim();
@@ -382,7 +404,7 @@ router.patch('/code/:code/classes', async (req, res) => {
 });
 
 // PATCH /api/courses/:id/classes - Edit how many classes will be held by course ID
-router.patch('/:id/classes', async (req, res) => {
+router.patch('/:id/classes', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { courses } = getCollections();
     const { id } = req.params;
@@ -418,8 +440,8 @@ router.patch('/:id/classes', async (req, res) => {
   }
 });
 
-// DELETE course
-router.delete('/:id', async (req, res) => {
+// DELETE course (Admin only)
+router.delete('/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { courses } = getCollections();
     const { id } = req.params;

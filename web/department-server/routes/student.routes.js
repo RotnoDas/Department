@@ -1,28 +1,39 @@
 const express = require('express');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { requireTeacher, requireAdmin, resolveCallerAuthority, noStore } = require('../middleware/roles');
+const { escapeRegex } = require('../middleware/security');
 
 const router = express.Router();
+router.use(noStore);
 
-// GET all students (with filters)
-router.get('/', async (req, res) => {
+// GET all students (with filters - Teachers and Admins only)
+router.get('/', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { students } = getCollections();
-    const { status, semester, batch, search } = req.query;
+    const { status, semester, batch, search, limit, skip } = req.query;
     const query = {};
 
     if (status) query.status = status;
     if (semester) query.semester = semester;
     if (batch) query.batch = isNaN(Number(batch)) ? batch : Number(batch);
     if (search) {
+      const safeSearch = escapeRegex(String(search).trim());
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { studentId: { $regex: search, $options: 'i' } }
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { email: { $regex: safeSearch, $options: 'i' } },
+        { studentId: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
-    const studentList = await students.find(query).sort({ createdAt: -1 }).toArray();
+    const parsedLimit = limit !== undefined ? Math.min(Math.max(parseInt(limit, 10) || 50, 1), 1000) : 0;
+    const parsedSkip = skip !== undefined ? Math.max(parseInt(skip, 10) || 0, 0) : 0;
+
+    let cursor = students.find(query).sort({ createdAt: -1 });
+    if (parsedSkip > 0) cursor = cursor.skip(parsedSkip);
+    if (parsedLimit > 0) cursor = cursor.limit(parsedLimit);
+    const studentList = await cursor.toArray();
 
     // Enrich with biometric face enrollment status
     const { faceProfiles } = getCollections();
@@ -60,11 +71,18 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET student by email
-router.get('/email/:email', async (req, res) => {
+// GET student by email (Owner, Teacher, or Admin)
+router.get('/email/:email', verifyToken, async (req, res) => {
   try {
     const { students } = getCollections();
-    const student = await students.findOne({ email: req.params.email });
+    const rawEmail = decodeURIComponent(String(req.params.email || '')).trim();
+    const authority = await resolveCallerAuthority(req);
+
+    if (!authority.isTeacher && !authority.isAdmin && authority.email !== rawEmail.toLowerCase()) {
+      return res.status(403).json({ error: 'Forbidden: You can only view your own student profile.' });
+    }
+
+    const student = await students.findOne({ email: { $in: [rawEmail, rawEmail.toLowerCase()] } });
     if (!student) return res.status(404).json({ error: "Student not found" });
 
     const { faceProfiles } = getCollections();
@@ -90,8 +108,8 @@ router.get('/email/:email', async (req, res) => {
   }
 });
 
-// GET student by ID
-router.get('/:id', async (req, res) => {
+// GET student by ID (Owner, Teacher, or Admin)
+router.get('/:id', verifyToken, async (req, res) => {
   try {
     const { students } = getCollections();
     const { id } = req.params;
@@ -100,6 +118,12 @@ router.get('/:id', async (req, res) => {
 
     const student = await students.findOne(query);
     if (!student) return res.status(404).json({ error: "Student not found" });
+
+    const authority = await resolveCallerAuthority(req);
+    const isSelf = authority.email === String(student.email || '').toLowerCase() || (authority.userId && authority.userId === String(student.userId));
+    if (!authority.isTeacher && !authority.isAdmin && !isSelf) {
+      return res.status(403).json({ error: 'Forbidden: You can only view your own student profile.' });
+    }
 
     const { faceProfiles } = getCollections();
     let profile = null;
@@ -124,8 +148,8 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// PATCH student status (approved / rejected / pending)
-router.patch('/status/:id', async (req, res) => {
+// PATCH student status (approved / rejected / pending - Admin only)
+router.patch('/status/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { students, users } = getCollections();
     const { id } = req.params;
@@ -203,6 +227,12 @@ const handleStudentProfileUpdate = async (req, res) => {
       return res.status(404).json({ error: "Student profile not found" });
     }
 
+    const authority = await resolveCallerAuthority(req);
+    const isSelf = authority.email === String(student.email || '').toLowerCase() || (authority.userId && authority.userId === String(student.userId));
+    if (!authority.isAdmin && !isSelf) {
+      return res.status(403).json({ error: 'Forbidden: You can only edit your own profile.' });
+    }
+
     const {
       name,
       phone,
@@ -245,7 +275,14 @@ const handleStudentProfileUpdate = async (req, res) => {
 
     const profileImage = image !== undefined ? image : (avatar !== undefined ? avatar : photo);
     if (profileImage !== undefined) {
-      updateFields.image = typeof profileImage === 'string' ? profileImage.trim() : profileImage;
+      const cleanImg = typeof profileImage === 'string' ? profileImage.trim() : '';
+      if (cleanImg && !/^(data:image\/(png|jpe?g|webp|gif|avif);base64,|https?:\/\/|\/)/i.test(cleanImg)) {
+        return res.status(400).json({ error: 'Invalid profile image URL or format.' });
+      }
+      if (cleanImg.length > 3_500_000) {
+        return res.status(400).json({ error: 'Profile image payload too large (max ~2.5MB).' });
+      }
+      updateFields.image = cleanImg;
     }
 
     await students.updateOne({ _id: student._id }, { $set: updateFields });
@@ -282,16 +319,16 @@ const handleStudentProfileUpdate = async (req, res) => {
   }
 };
 
-router.put('/profile/:email', handleStudentProfileUpdate);
-router.patch('/profile/:email', handleStudentProfileUpdate);
-router.put('/:id', handleStudentProfileUpdate);
-router.patch('/:id', handleStudentProfileUpdate);
-router.post('/profile-picture/:email', handleStudentProfileUpdate);
-router.patch('/profile-picture/:email', handleStudentProfileUpdate);
-router.put('/profile-picture/:email', handleStudentProfileUpdate);
+router.put('/profile/:email', verifyToken, handleStudentProfileUpdate);
+router.patch('/profile/:email', verifyToken, handleStudentProfileUpdate);
+router.put('/:id', verifyToken, handleStudentProfileUpdate);
+router.patch('/:id', verifyToken, handleStudentProfileUpdate);
+router.post('/profile-picture/:email', verifyToken, handleStudentProfileUpdate);
+router.patch('/profile-picture/:email', verifyToken, handleStudentProfileUpdate);
+router.put('/profile-picture/:email', verifyToken, handleStudentProfileUpdate);
 
-// POST reset student face enrollment (enables re-enrollment)
-router.post('/:id/reset-face', async (req, res) => {
+// POST reset student face enrollment (Admin only)
+router.post('/:id/reset-face', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { students, faceProfiles, faceChallenges, attendanceAttempts } = getCollections();
     const { id } = req.params;
@@ -345,8 +382,8 @@ router.post('/:id/reset-face', async (req, res) => {
   }
 });
 
-// DELETE student
-router.delete('/:id', async (req, res) => {
+// DELETE student (Admin only)
+router.delete('/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { students, users, faceProfiles, faceChallenges, attendanceAttempts } = getCollections();
     const { id } = req.params;

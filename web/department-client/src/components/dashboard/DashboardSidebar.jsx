@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import gsap from "gsap";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { authClient, safeSignOut } from "@/lib/auth-client";
+import { authFetch } from "@/lib/api";
 import { getCoursesBySemester } from "@/data/courses";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
@@ -188,8 +189,7 @@ export function DashboardSidebar({ isOpen, setIsOpen, user, profile }) {
         if (user?.teacherId || profile?.teacherId) params.set("teacherId", user?.teacherId || profile?.teacherId);
         if (user?.name || profile?.name) params.set("teacherName", user?.name || profile?.name);
 
-        const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
-        const res = await fetch(`${serverUrl}/api/teacher/routine?${params.toString()}`);
+        const res = await authFetch(`/api/teacher/routine?${params.toString()}`);
         if (res.ok && isMounted) {
           const slots = await res.json();
           if (Array.isArray(slots)) {
@@ -248,8 +248,7 @@ export function DashboardSidebar({ isOpen, setIsOpen, user, profile }) {
     let isMounted = true;
     const fetchStudent = async () => {
       try {
-        const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
-        const res = await fetch(`${serverUrl}/api/students/email/${encodeURIComponent(targetEmail)}`);
+        const res = await authFetch(`/api/students/email/${encodeURIComponent(targetEmail)}`);
         if (res.ok && isMounted) {
           const data = await res.json();
           if (data) {
@@ -463,36 +462,47 @@ export function DashboardSidebar({ isOpen, setIsOpen, user, profile }) {
     const ids = activeNavItems.map((item) => item.scrollTarget).filter(Boolean);
     if (!ids.length) return;
 
+    let scrollRaf = null;
     const handleScrollSpy = () => {
-      if (isManualScrollingRef.current) return;
+      if (isManualScrollingRef.current || scrollRaf !== null) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = null;
+        if (isManualScrollingRef.current) return;
 
-      // Bottom of the page threshold -> select the last item
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60) {
-        const lastId = ids[ids.length - 1];
-        if (lastId) setActiveSection(lastId);
-        return;
-      }
+        // Bottom of the page threshold -> select the last item
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60) {
+          const lastId = ids[ids.length - 1];
+          if (lastId) setActiveSection((prev) => (prev === lastId ? prev : lastId));
+          return;
+        }
 
-      // Check sections from bottom to top (serial sequence)
-      for (let i = ids.length - 1; i >= 0; i--) {
-        const el = document.getElementById(ids[i]);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          // When top of element has entered the upper 180px of viewport
-          if (rect.top <= 180) {
-            setActiveSection(ids[i]);
-            return;
+        // Check sections from bottom to top (serial sequence)
+        for (let i = ids.length - 1; i >= 0; i--) {
+          const el = document.getElementById(ids[i]);
+          if (el) {
+            const rect = el.getBoundingClientRect();
+            // When top of element has entered the upper 180px of viewport
+            if (rect.top <= 180) {
+              setActiveSection((prev) => (prev === ids[i] ? prev : ids[i]));
+              return;
+            }
           }
         }
-      }
 
-      // Top of page fallback -> first item
-      setActiveSection(ids[0] || "profile");
+        // Top of page fallback -> first item
+        const fallbackId = ids[0] || "profile";
+        setActiveSection((prev) => (prev === fallbackId ? prev : fallbackId));
+      });
     };
 
     window.addEventListener("scroll", handleScrollSpy, { passive: true });
     handleScrollSpy();
-    return () => window.removeEventListener("scroll", handleScrollSpy);
+    return () => {
+      window.removeEventListener("scroll", handleScrollSpy);
+      if (scrollRaf !== null) {
+        window.cancelAnimationFrame(scrollRaf);
+      }
+    };
   }, [pathname, activeNavItems]);
 
   const handleLogout = async () => {
@@ -660,8 +670,8 @@ export function DashboardSidebar({ isOpen, setIsOpen, user, profile }) {
       <aside 
         data-lenis-prevent
         className={`
-        fixed top-0 bottom-0 left-0 z-50 w-72 bg-white/90 dark:bg-slate-900/95 backdrop-blur-2xl border-r border-slate-200/80 dark:border-white/10
-        flex flex-col justify-between transition-transform duration-300 ease-in-out shadow-xl lg:shadow-none overscroll-contain
+        fixed top-0 bottom-0 left-0 z-50 w-[min(18rem,85vw)] lg:w-72 h-dvh bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-r border-slate-200/80 dark:border-white/10
+        flex flex-col justify-between transition-transform duration-300 ease-in-out shadow-xl lg:shadow-none overscroll-contain will-change-transform
         ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
       `}>
         {/* Top Header */}

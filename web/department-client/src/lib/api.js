@@ -117,3 +117,53 @@ export async function apiFetch(path, { method = "GET", body, signal } = {}) {
   }
   return { ok: false, status: 401, data: { success: false, error: "Please sign in again.", code: "AUTH" } };
 }
+
+/**
+ * Drop-in replacement for native `fetch(...)` targeting backend endpoints (`/api/...`,
+ * `/backend/api/...`, or `${NEXT_PUBLIC_SERVER_URL}/api/...`). Automatically routes through the
+ * same-origin `/backend` proxy and attaches the caller's Better Auth Bearer JWT without touching FormData boundaries.
+ */
+export async function authFetch(input, init = {}) {
+  let targetUrl = typeof input === "string" ? input : String(input || "");
+  if (/^https?:\/\//i.test(targetUrl)) {
+    try {
+      const parsed = new URL(targetUrl);
+      targetUrl = `/backend${parsed.pathname}${parsed.search}`;
+    } catch {}
+  } else if (targetUrl.startsWith("/api/")) {
+    targetUrl = `/backend${targetUrl}`;
+  } else if (!targetUrl.startsWith("/backend/")) {
+    targetUrl = `/backend${targetUrl.startsWith("/") ? "" : "/"}${targetUrl}`;
+  }
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    let token = null;
+    try {
+      token = await getAuthToken({ force: attempt > 0 });
+    } catch {
+      token = null;
+    }
+
+    const headers = new Headers(init.headers || {});
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const res = await fetch(targetUrl, {
+      ...init,
+      headers,
+      cache: init.cache || "no-store",
+    });
+
+    if (res.status === 401 && attempt === 0) {
+      clearAuthToken();
+      continue;
+    }
+    return res;
+  }
+
+  return new Response(JSON.stringify({ error: "Session expired" }), {
+    status: 401,
+    headers: { "Content-Type": "application/json" },
+  });
+}

@@ -26,7 +26,9 @@ import {
   Maximize2,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { apiFetch, getAuthToken } from "@/lib/api";
+import { apiFetch, authFetch } from "@/lib/api";
+
+const resolveMediaUrl = (url) => (url && url.startsWith("/uploads") ? `/backend${url}` : url);
 
 const SUGGESTIONS = [
   { label: "Lecture Doubt", text: "Hello Sir, I have a question regarding today's class lecture." },
@@ -104,7 +106,7 @@ function VoiceNotePlayer({ src, isMe }) {
   };
 
   return (
-    <div className="flex items-center gap-3 py-1 px-1 min-w-[220px] sm:min-w-[270px]">
+    <div className="flex items-center gap-2.5 sm:gap-3 py-1 px-1 min-w-0 w-full xs:min-w-[210px] sm:min-w-[270px]">
       <audio
         ref={audioRef}
         src={src}
@@ -294,15 +296,11 @@ export default function StudentCourseChat({
 
   // File upload helper
   const uploadAttachment = async (fileToUpload) => {
-    const token = await getAuthToken();
     const formData = new FormData();
     formData.append("file", fileToUpload);
 
-    const res = await fetch("/backend/api/course-messages/upload", {
+    const res = await authFetch("/backend/api/course-messages/upload", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       body: formData,
     });
 
@@ -473,32 +471,32 @@ export default function StudentCourseChat({
   const displayTeacherDesignation = teacher?.designation || "Course Instructor";
 
   return (
-    <div className="rounded-3xl bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-white/10 shadow-xl overflow-hidden flex flex-col h-[670px] relative transition-colors">
+    <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-white/10 shadow-xl overflow-hidden flex flex-col h-[min(670px,calc(100dvh-11rem))] min-h-[440px] sm:h-[670px] relative transition-colors">
       {/* ── WhatsApp-style Chat Header ── */}
-      <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-950/90 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-indigo-600 p-0.5 shadow-md">
+      <div className="p-3 sm:p-4 bg-slate-50 dark:bg-slate-950/90 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="relative shrink-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-indigo-600 p-0.5 shadow-md">
               <div className="w-full h-full bg-white dark:bg-slate-950 rounded-[14px] flex items-center justify-center font-black text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm shadow-inner">
                 {displayTeacherName.replace(/^Teacher\s+/i, "").slice(0, 2).toUpperCase()}
               </div>
             </div>
-            <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-slate-50 dark:border-slate-950" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-emerald-500 border-2 border-slate-50 dark:border-slate-950" />
           </div>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
                 {displayTeacherName}
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+              <span className="hidden xs:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 shrink-0">
                 Course Faculty
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 font-medium">
-              <span>{displayTeacherDesignation}</span>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 sm:gap-2 font-medium truncate">
+              <span className="truncate">{displayTeacherDesignation}</span>
               <span>•</span>
-              <span className="text-indigo-600 dark:text-indigo-300 font-bold">{courseCode}</span>
+              <span className="text-indigo-600 dark:text-indigo-300 font-bold shrink-0">{courseCode}</span>
             </p>
           </div>
         </div>
@@ -622,7 +620,7 @@ export default function StudentCourseChat({
                     {m.fileType === "video" && m.fileUrl && (
                       <div className="mb-2 rounded-2xl overflow-hidden bg-black/80 border border-slate-200/80 dark:border-white/10 shadow-inner">
                         <video
-                          src={m.fileUrl}
+                          src={resolveMediaUrl(m.fileUrl)}
                           controls
                           className="max-h-72 w-full object-contain rounded-2xl"
                         />
@@ -632,19 +630,19 @@ export default function StudentCourseChat({
                     {/* 2. Audio Attachment / Voice Note with Waveform */}
                     {m.fileType === "audio" && m.fileUrl && (
                       <div className="mb-1 rounded-2xl bg-black/[0.04] dark:bg-black/20 border border-slate-200/60 dark:border-white/5 p-1.5">
-                        <VoiceNotePlayer src={m.fileUrl} isMe={isMe} />
+                        <VoiceNotePlayer src={resolveMediaUrl(m.fileUrl)} isMe={isMe} />
                       </div>
                     )}
 
                     {/* 3. Image Attachment */}
                     {m.fileType === "image" && m.fileUrl && (
                       <div
-                        onClick={() => setPreviewImage(m.fileUrl)}
+                        onClick={() => setPreviewImage(resolveMediaUrl(m.fileUrl))}
                         className="mb-2 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/10 shadow-sm group/img relative cursor-pointer"
                         title="Click to view full image"
                       >
                         <img
-                          src={m.fileUrl}
+                          src={resolveMediaUrl(m.fileUrl)}
                           alt={m.fileName || "attachment"}
                           className="max-h-72 w-full object-cover rounded-2xl group-hover/img:scale-[1.02] transition-transform duration-200"
                         />
@@ -657,7 +655,7 @@ export default function StudentCourseChat({
 
                     {/* 4. Document / Generic File Attachment */}
                     {(m.fileType === "pdf" || m.fileType === "file") && m.fileUrl && (
-                      <div className="mb-2 p-3 rounded-2xl bg-black/[0.04] dark:bg-black/25 border border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3 min-w-[210px] sm:min-w-[250px] hover:border-emerald-500/40 transition-all">
+                      <div className="mb-2 p-2.5 sm:p-3 rounded-2xl bg-black/[0.04] dark:bg-black/25 border border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2.5 sm:gap-3 min-w-0 w-full xs:min-w-[200px] sm:min-w-[250px] hover:border-emerald-500/40 transition-colors">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div
                             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
@@ -676,7 +674,7 @@ export default function StudentCourseChat({
                           </div>
                         </div>
                         <a
-                          href={m.fileUrl}
+                          href={resolveMediaUrl(m.fileUrl)}
                           download={m.fileName || true}
                           target="_blank"
                           rel="noopener noreferrer"

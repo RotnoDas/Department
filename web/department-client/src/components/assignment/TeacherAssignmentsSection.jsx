@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { SectionCollapseToggle, CollapsibleBody } from "@/components/dashboard/CollapsibleSection";
+import { authFetch } from "@/lib/api";
 import { SEMESTER_COURSES, SEMESTER_LABELS } from "@/data/courses";
 
 export default function TeacherAssignmentsSection({
@@ -87,7 +88,7 @@ export default function TeacherAssignmentsSection({
       const url = email
         ? `/backend/api/assignments?teacherEmail=${encodeURIComponent(email)}`
         : "/backend/api/assignments";
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await authFetch(url, { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.assignments) {
         setAssignments(data.assignments);
@@ -127,7 +128,7 @@ export default function TeacherAssignmentsSection({
         form.append("file", attachedFile);
       }
 
-      const res = await fetch("/backend/api/assignments", {
+      const res = await authFetch("/backend/api/assignments", {
         method: "POST",
         body: form,
       });
@@ -161,7 +162,7 @@ export default function TeacherAssignmentsSection({
     if (!window.confirm(`Delete assignment "${title}" and all its student submissions?`)) return;
 
     try {
-      const res = await fetch(`/backend/api/assignments/${id}`, {
+      const res = await authFetch(`/backend/api/assignments/${id}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -183,7 +184,7 @@ export default function TeacherAssignmentsSection({
     setSubmissionViewTab("all");
     setSubmissionSearch("");
     try {
-      const res = await fetch(`/backend/api/assignments/${assignment._id || assignment.id}/submissions`);
+      const res = await authFetch(`/backend/api/assignments/${assignment._id || assignment.id}/submissions`);
       const data = await res.json();
       if (res.ok) {
         const subs = data.submissions || [];
@@ -234,7 +235,7 @@ export default function TeacherAssignmentsSection({
       let res;
       if (item.submissionId) {
         // Update existing submission
-        res = await fetch(`/backend/api/assignments/${assignmentId}/submissions/${item.submissionId}/grade`, {
+        res = await authFetch(`/backend/api/assignments/${assignmentId}/submissions/${item.submissionId}/grade`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -244,7 +245,7 @@ export default function TeacherAssignmentsSection({
         });
       } else {
         // Grade student directly even if they didn't submit online
-        res = await fetch(`/backend/api/assignments/${assignmentId}/grade-student`, {
+        res = await authFetch(`/backend/api/assignments/${assignmentId}/grade-student`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -261,7 +262,7 @@ export default function TeacherAssignmentsSection({
       if (res.ok && data.success) {
         toast.success(`Grade saved for Roll ${item.studentId}!`);
         // Refresh submissions in modal
-        const refRes = await fetch(`/backend/api/assignments/${assignmentId}/submissions`);
+        const refRes = await authFetch(`/backend/api/assignments/${assignmentId}/submissions`);
         const refData = await refRes.json();
         if (refRes.ok) {
           setSubmissions(refData.submissions || []);
@@ -449,7 +450,7 @@ export default function TeacherAssignmentsSection({
   return (
     <div
       id="assignments"
-      className="p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6"
+      className="p-4 sm:p-6 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -661,8 +662,8 @@ export default function TeacherAssignmentsSection({
 
       {/* ── CREATE ASSIGNMENT MODAL ───────────────────────────── */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-[2rem] border border-white dark:border-white/10 p-6 sm:p-7 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain">
+          <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[2rem] border border-white dark:border-white/10 p-4 sm:p-6 lg:p-7 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto overscroll-contain scrollbar-thin">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
               <div className="flex items-center gap-3">
@@ -884,8 +885,8 @@ export default function TeacherAssignmentsSection({
 
       {/* ── ROLL-WISE SUBMISSIONS & GRADING MODAL ─────────────── */}
       {showSubmissionsModal && activeAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-[2rem] border border-white dark:border-white/10 p-6 sm:p-7 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain">
+          <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[2rem] border border-white dark:border-white/10 p-4 sm:p-6 lg:p-7 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto overscroll-contain scrollbar-thin">
             {/* Modal Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/10">
               <div>

@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { createPortal } from "react-dom";
+import { authFetch } from "@/lib/api";
 import { SEMESTER_COURSES, SEMESTER_LABELS } from "@/data/courses";
 
 // Helper to normalize course code for comparison (e.g. "CSE 4104" -> "CSE4104")
@@ -228,7 +229,7 @@ export default function StudentAssignmentsSection({
     try {
       const email = student?.email || "";
       const url = `/backend/api/assignments?semester=${encodeURIComponent(studentSemester)}&studentEmail=${encodeURIComponent(email)}`;
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await authFetch(url, { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.assignments) {
         setAssignments(data.assignments);
@@ -276,7 +277,7 @@ export default function StudentAssignmentsSection({
         form.append("file", submissionFile);
       }
 
-      const res = await fetch(`/backend/api/assignments/${assignmentId}/submit`, {
+      const res = await authFetch(`/backend/api/assignments/${assignmentId}/submit`, {
         method: "POST",
         body: form,
       });
@@ -592,7 +593,7 @@ export default function StudentAssignmentsSection({
   return (
     <div
       id="assignments"
-      className="p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6"
+      className="p-4 sm:p-6 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -630,7 +631,7 @@ export default function StudentAssignmentsSection({
       </div>
 
       {/* Stats Summary Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Published</span>
           <p className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{assignments.length} Tasks</p>
@@ -656,7 +657,7 @@ export default function StudentAssignmentsSection({
 
       {/* Main Two Section Switcher Tabs: Continuous Tasks vs Grades & Marks */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-3">
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/60 dark:border-white/5 rounded-2xl text-xs font-bold text-slate-600 dark:text-slate-300">
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/60 dark:border-white/5 rounded-2xl text-xs font-bold text-slate-600 dark:text-slate-300 overflow-x-auto scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveSectionView("tasks")}
@@ -976,7 +977,7 @@ export default function StudentAssignmentsSection({
           </div>
 
           {/* Academic Continuous Assessment Overview Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
             <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-white to-white dark:from-indigo-950/40 dark:via-slate-850 dark:to-slate-850 border border-indigo-100/90 dark:border-indigo-900/50 shadow-xs hover:shadow-md transition-all flex items-center justify-between group">
               <div>
                 <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">Continuous GPA</span>
@@ -1425,40 +1426,40 @@ export default function StudentAssignmentsSection({
             data-lenis-prevent
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 overscroll-contain"
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 overscroll-contain"
           >
             <div
               data-lenis-prevent
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2rem] border border-white dark:border-white/10 p-6 sm:p-7 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto overscroll-contain scrollbar-thin"
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[2rem] border border-white dark:border-white/10 p-4 sm:p-6 lg:p-7 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto overscroll-contain scrollbar-thin"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-                <div>
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/10">
+                <div className="min-w-0">
                   <span className="font-mono font-bold text-xs text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md">
                     {submittingAssignment.courseCode} • Sem {submittingAssignment.semester}
                   </span>
                   <h3 className="font-extrabold text-base text-slate-900 dark:text-white mt-1">
                     {isUpdating ? "Update Submission" : "Submit Coursework Deliverable"}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5 truncate max-w-sm">
+                  <p className="text-xs text-slate-400 mt-0.5 truncate max-w-full sm:max-w-sm">
                     {submittingAssignment.title}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSubmittingAssignment(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Student identification verification */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 text-xs flex items-center justify-between">
-                <div>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <span className="font-bold text-slate-900 dark:text-white">{student?.name || "Student"}</span>
                   <span className="text-slate-400 ml-2">Roll: {studentRoll || "N/A"}</span>
                 </div>
-                <span className="text-indigo-600 font-semibold">{student?.email}</span>
+                <span className="text-indigo-600 font-semibold truncate">{student?.email}</span>
               </div>
 
               {/* Form */}

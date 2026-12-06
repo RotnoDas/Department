@@ -562,15 +562,15 @@ export default function AdminResultsSection() {
   return (
     <div className="space-y-6">
       {/* ── Top Header & Actions ───────────────────────────────────── */}
-      <div className="p-7 sm:p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-white/10">
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold mb-2 border border-indigo-200 dark:border-indigo-800">
-              <ShieldCheck className="w-3.5 h-3.5" />
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>Academic Session Examination Controller</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white flex items-center gap-3">
-              <Award className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5 sm:gap-3">
+              <Award className="w-6 h-6 sm:w-7 sm:h-7 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span>Semester Results Management by Session</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -970,10 +970,10 @@ export default function AdminResultsSection() {
       </div>
       {/* ── Fill / Edit Modal ───────────────────────────────────────── */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-5xl lg:max-w-6xl rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 my-4 flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-sm overscroll-contain">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-5xl lg:max-w-6xl rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 my-2 sm:my-4 flex flex-col max-h-[92dvh] overflow-hidden animate-in fade-in zoom-in-95">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-white/10 flex items-center justify-between shrink-0">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-600/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
                   <Award className="w-5 h-5" />

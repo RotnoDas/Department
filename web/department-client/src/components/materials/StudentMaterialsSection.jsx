@@ -18,6 +18,7 @@ import {
   Filter,
 } from "lucide-react";
 import { SEMESTER_COURSES, SEMESTER_LABELS } from "@/data/courses";
+import { authFetch } from "@/lib/api";
 
 export default function StudentMaterialsSection({
   student,
@@ -63,7 +64,7 @@ export default function StudentMaterialsSection({
 
     setLoading(true);
     try {
-      const res = await fetch(`/backend/api/materials?semester=${encodeURIComponent(studentSemester)}`, {
+      const res = await authFetch(`/backend/api/materials?semester=${encodeURIComponent(studentSemester)}`, {
         cache: "no-store",
       });
       const data = await res.json();

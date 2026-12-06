@@ -11,7 +11,7 @@ export function ThemeToggle({ className = "" }) {
   // If not mounted yet, render placeholder to avoid SSR mismatch
   if (!mounted) {
     return (
-      <div className={`w-11 h-11 rounded-2xl bg-white/50 dark:bg-white/5 border border-slate-200/50 dark:border-white/10 ${className}`} />
+      <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/50 dark:bg-white/5 border border-slate-200/50 dark:border-white/10 shrink-0 ${className}`} />
     );
   }
 
@@ -24,7 +24,7 @@ export function ThemeToggle({ className = "" }) {
       aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
       title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
       className={`
-        relative flex h-11 w-11 items-center justify-center rounded-2xl
+        relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl
         transition-all duration-300 cursor-pointer group
         bg-white/70 dark:bg-slate-800/80
         border border-slate-200/80 dark:border-slate-700/80

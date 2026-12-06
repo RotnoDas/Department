@@ -28,6 +28,7 @@ import gsap from "gsap";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { motion, AnimatePresence, useScroll, useSpring, useTransform } from "framer-motion";
 import { authClient, safeSignOut } from "@/lib/auth-client";
+import { authFetch } from "@/lib/api";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 // Register GSAP Plugins
@@ -77,8 +78,7 @@ export function Navbar() {
   // Fetch full student/teacher details from backend if available
   useEffect(() => {
     if (user?.email) {
-      const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
-      fetch(`${serverUrl}/api/users/${user.email}`)
+      authFetch(`/api/users/${encodeURIComponent(user.email)}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.profile) {
@@ -115,25 +115,36 @@ export function Navbar() {
 
   // Active section scroll spy listener
   useEffect(() => {
+    let scrollRaf = null;
     const handleScrollSpy = () => {
-      const scrollPosition = window.scrollY + 180;
-      const ids = NAV_ITEMS.map((item) => item.targetId);
-      for (let i = ids.length - 1; i >= 0; i--) {
-        const el = document.getElementById(ids[i]);
-        if (el) {
-          const top = el.offsetTop;
-          if (scrollPosition >= top) {
-            setActiveSection(ids[i]);
-            return;
+      if (scrollRaf !== null) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = null;
+        if (window.location.pathname !== "/") return;
+        const scrollPosition = window.scrollY + 250;
+        const ids = NAV_ITEMS.map((item) => item.targetId);
+        for (let i = ids.length - 1; i >= 0; i--) {
+          const el = document.getElementById(ids[i]);
+          if (el) {
+            const top = el.offsetTop;
+            if (scrollPosition >= top) {
+              setActiveSection((prev) => (prev === ids[i] ? prev : ids[i]));
+              return;
+            }
           }
         }
-      }
-      setActiveSection("overview");
+        setActiveSection((prev) => (prev === "overview" ? prev : "overview"));
+      });
     };
 
     window.addEventListener("scroll", handleScrollSpy, { passive: true });
     handleScrollSpy();
-    return () => window.removeEventListener("scroll", handleScrollSpy);
+    return () => {
+      window.removeEventListener("scroll", handleScrollSpy);
+      if (scrollRaf !== null) {
+        window.cancelAnimationFrame(scrollRaf);
+      }
+    };
   }, []);
 
   const handleNavClick = (e, item) => {
@@ -222,32 +233,32 @@ export function Navbar() {
         />
       </div>
 
-      <header className="gsap-nav fixed top-6 left-4 right-4 md:left-8 md:right-8 lg:left-12 lg:right-12 max-w-[1500px] mx-auto z-50 flex items-center justify-between px-5 sm:px-8 py-3.5 sm:py-4 rounded-[2.5rem] bg-white/80 dark:bg-slate-900/85 backdrop-blur-3xl border border-white/60 dark:border-white/10 shadow-[0_10px_40px_rgb(0,0,0,0.06),0_4px_15px_rgb(79,70,229,0.05)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)] transition-colors duration-300">
-        <Link href="/" className="flex items-center gap-3 sm:gap-4 group">
+      <header className="gsap-nav fixed top-3 sm:top-5 lg:top-6 left-3 right-3 sm:left-5 sm:right-5 md:left-8 md:right-8 lg:left-10 lg:right-10 max-w-[1500px] mx-auto z-50 flex items-center justify-between gap-2 px-3.5 sm:px-6 lg:px-7 xl:px-8 py-2.5 sm:py-3.5 lg:py-4 rounded-2xl sm:rounded-3xl lg:rounded-[2.5rem] bg-white/85 dark:bg-slate-900/85 backdrop-blur-3xl border border-white/60 dark:border-white/10 shadow-[0_10px_40px_rgb(0,0,0,0.06),0_4px_15px_rgb(79,70,229,0.05)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)] transition-colors duration-300">
+        <Link href="/" className="flex items-center gap-2.5 sm:gap-3 lg:gap-4 group min-w-0 shrink">
           {/* Logo Icon */}
-          <div className="relative flex h-11 w-11 sm:h-13 sm:w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-500 shadow-xl shadow-indigo-200/50 dark:shadow-indigo-900/40 transition-transform group-hover:scale-105">
-            <GraduationCap className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
+          <div className="relative flex h-10 w-10 sm:h-11 sm:w-11 lg:h-12 lg:w-12 xl:h-13 xl:w-13 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-500 shadow-xl shadow-indigo-200/50 dark:shadow-indigo-900/40 transition-transform group-hover:scale-105 shrink-0">
+            <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 lg:h-7 lg:w-7 text-white" />
             <Sparkles className="absolute -top-1 -right-1 h-3.5 w-3.5 sm:h-4 sm:w-4 text-yellow-400" />
           </div>
           {/* Logo Text */}
-          <div className="flex flex-col justify-center">
+          <div className="flex flex-col justify-center min-w-0">
             <div className="flex items-baseline gap-1">
-              <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">CSE</span>
-              <div className="h-2 w-2 rounded-full bg-indigo-500" />
+              <span className="text-lg sm:text-xl lg:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">CSE</span>
+              <div className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-indigo-500 shrink-0" />
             </div>
-            <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.08em] text-slate-600 dark:text-slate-300 uppercase leading-tight mt-0.5">
-              Computer Science & Engineering
+            <span className="hidden xs:inline text-[8.5px] sm:text-[9.5px] lg:text-[10px] font-bold tracking-[0.06em] sm:tracking-[0.08em] text-slate-600 dark:text-slate-300 uppercase leading-tight mt-0.5 truncate max-w-[140px] sm:max-w-none">
+              Computer Science &amp; Engineering
             </span>
-            <span className="hidden sm:inline text-[8px] sm:text-[8.5px] font-semibold tracking-[0.1em] text-slate-400 dark:text-slate-400 uppercase leading-tight mt-0.5">
-              Pabna University of Science & Technology
+            <span className="hidden md:inline text-[8px] xl:text-[8.5px] font-semibold tracking-[0.08em] xl:tracking-[0.1em] text-slate-400 dark:text-slate-400 uppercase leading-tight mt-0.5 truncate">
+              Pabna University of Science &amp; Technology
             </span>
           </div>
         </Link>
 
         {/* Nav Links & CTA */}
-        <div className="flex items-center gap-2 sm:gap-3.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-2 xl:gap-3.5 shrink-0">
           {/* Desktop Navigation Capsule */}
-          <nav className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-white/5 mr-1 shadow-inner">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-white/5 mr-0.5 xl:mr-1 shadow-inner">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeSection === item.targetId;
@@ -256,13 +267,13 @@ export function Navbar() {
                   key={item.targetId}
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item)}
-                  className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
+                  className={`relative flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-xl text-[11px] xl:text-xs font-semibold tracking-wide transition-colors duration-200 cursor-pointer whitespace-nowrap ${
                     isActive
                       ? "text-indigo-600 dark:text-indigo-300 font-bold bg-white dark:bg-slate-900/90 shadow-sm"
                       : "text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-700/40"
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 dark:text-slate-400"}`} />
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 dark:text-slate-400"}`} />
                   <span>{item.label}</span>
                 </a>
               );
@@ -277,7 +288,7 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
-            className="lg:hidden p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-white/10 transition-colors cursor-pointer"
+            className="lg:hidden flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl sm:rounded-2xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-white/10 transition-colors cursor-pointer shrink-0"
           >
             {mobileMenuOpen ? <X className="w-5 h-5 text-indigo-600 dark:text-indigo-400" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -285,19 +296,20 @@ export function Navbar() {
           {/* Authentication State Display */}
           {isPending ? (
             // Subtle loading skeleton
-            <div className="h-10 w-24 sm:w-28 rounded-xl bg-slate-200/70 dark:bg-slate-800/70 animate-pulse" />
+            <div className="h-10 w-20 sm:w-28 rounded-xl bg-slate-200/70 dark:bg-slate-800/70 animate-pulse" />
           ) : user ? (
             // LOGGED-IN: Dashboard Button + Interactive Profile Dropdown
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-2.5">
               {/* Go to Dashboard CTA */}
               <Link
                 href={getDashboardPath()}
-                className="inline-flex items-center gap-2 font-bold text-xs sm:text-sm tracking-wide text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-600/20 px-3 sm:px-4.5 h-9 sm:h-10.5 rounded-xl transition-all hover:scale-105 active:scale-95 group"
+                className="inline-flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm tracking-wide text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-600/20 px-2.5 xs:px-3 sm:px-4 xl:px-4.5 h-10 sm:h-10.5 rounded-xl transition-all hover:scale-105 active:scale-95 group whitespace-nowrap"
+                title={`Go to ${getDashboardLabel()}`}
               >
-                <LayoutDashboard className="w-4 h-4 text-indigo-100 transition-transform group-hover:rotate-12" />
-                <span className="hidden sm:inline">{getDashboardLabel()}</span>
-                <span className="sm:hidden">Dashboard</span>
-                <ArrowUpRight className="w-3.5 h-3.5 opacity-80 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <LayoutDashboard className="w-4 h-4 text-indigo-100 transition-transform group-hover:rotate-12 shrink-0" />
+                <span className="hidden md:inline">{getDashboardLabel()}</span>
+                <span className="hidden xs:inline md:hidden">Portal</span>
+                <ArrowUpRight className="hidden xs:inline w-3.5 h-3.5 opacity-80 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
               </Link>
 
               {/* Profile Dropdown Container */}
@@ -307,7 +319,7 @@ export function Navbar() {
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   aria-expanded={isDropdownOpen}
                   aria-label="User profile and settings"
-                  className="flex items-center gap-2 p-1 sm:pl-1.5 sm:pr-2.5 rounded-full sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-all cursor-pointer group shadow-xs"
+                  className="flex items-center gap-1.5 sm:gap-2 p-1 xl:pl-1.5 xl:pr-2.5 rounded-full xl:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-all cursor-pointer group shadow-xs"
                 >
                   {/* Avatar Icon */}
                   <div className={`flex h-8 w-8 sm:h-8.5 sm:w-8.5 items-center justify-center rounded-full bg-gradient-to-br ${roleMeta.avatarBg} text-white font-bold text-xs shadow-sm ring-2 ring-white dark:ring-slate-900 overflow-hidden shrink-0`}>
@@ -317,8 +329,8 @@ export function Navbar() {
                       initial
                     )}
                   </div>
-                  {/* Name and Role Label (Desktop) */}
-                  <div className="hidden md:flex flex-col text-left mr-0.5">
+                  {/* Name and Role Label (XL+ Desktop to keep lg tablet spacious) */}
+                  <div className="hidden xl:flex flex-col text-left mr-0.5">
                     <span className="text-xs font-bold text-slate-800 dark:text-white truncate max-w-[110px] leading-tight">
                       {displayName}
                     </span>
@@ -326,7 +338,7 @@ export function Navbar() {
                       {roleMeta.label}
                     </span>
                   </div>
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-transform duration-200 ${isDropdownOpen ? "rotate-180 text-indigo-600 dark:text-indigo-400" : ""}`} />
+                  <ChevronDown className={`hidden sm:block w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-transform duration-200 mr-0.5 xl:mr-0 ${isDropdownOpen ? "rotate-180 text-indigo-600 dark:text-indigo-400" : ""}`} />
                 </button>
 
                 {/* Dropdown Menu Card */}
@@ -337,7 +349,7 @@ export function Navbar() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 8, scale: 0.96 }}
                       transition={{ duration: 0.16, ease: "easeOut" }}
-                      className="absolute right-0 top-full mt-3 w-[calc(100vw-2rem)] sm:w-88 max-w-sm rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.15),0_4px_12px_rgba(0,0,0,0.05)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.7)] p-4 sm:p-5 z-[70] text-slate-800 dark:text-slate-100"
+                      className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-20 sm:top-full sm:mt-3 w-auto sm:w-88 sm:max-w-sm max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.15),0_4px_12px_rgba(0,0,0,0.05)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.7)] p-4 sm:p-5 z-[70] text-slate-800 dark:text-slate-100"
                     >
                       {/* User Header Section */}
                       <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100 dark:border-white/10">
@@ -458,7 +470,7 @@ export function Navbar() {
             // LOGGED-OUT: Clean "Sign In" Button
             <Link
               href="/login"
-              className="inline-flex items-center justify-center font-bold text-xs sm:text-sm tracking-wide text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200/50 dark:shadow-indigo-900/30 px-5 sm:px-7 h-10 sm:h-11 rounded-xl transition-all hover:scale-105 active:scale-95"
+              className="inline-flex items-center justify-center font-bold text-xs sm:text-sm tracking-wide text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200/50 dark:shadow-indigo-900/30 px-3.5 sm:px-6 lg:px-7 h-10 sm:h-11 rounded-xl transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
             >
               Sign In
             </Link>
@@ -475,7 +487,7 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden fixed top-24 left-4 right-4 z-50 p-4 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-3xl border border-slate-200/80 dark:border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] max-w-lg mx-auto"
+            className="lg:hidden fixed top-20 sm:top-24 left-3 right-3 sm:left-5 sm:right-5 z-50 p-3.5 sm:p-4 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-3xl border border-slate-200/80 dark:border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] max-w-lg mx-auto max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain"
           >
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-bold tracking-wider text-slate-400 dark:text-slate-500 uppercase px-3 py-1">

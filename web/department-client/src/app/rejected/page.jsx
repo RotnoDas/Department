@@ -42,12 +42,12 @@ export default function RejectedPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-4 sm:p-6 bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-x-clip p-4 sm:p-6 bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 transition-colors duration-300">
       {/* Decorative ambient background glows */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-rose-500/20 dark:bg-rose-600/10 blur-3xl animate-pulse" />
-        <div className="absolute top-1/2 -right-24 h-96 w-96 -translate-y-1/2 rounded-full bg-orange-500/20 dark:bg-orange-600/10 blur-3xl animate-pulse" style={{ animationDelay: "2s" }} />
-        <div className="absolute -bottom-24 left-1/4 h-96 w-96 rounded-full bg-amber-500/20 dark:bg-amber-600/10 blur-3xl animate-pulse" style={{ animationDelay: "4s" }} />
+        <div className="absolute -top-24 -left-24 h-64 w-64 sm:h-96 sm:w-96 rounded-full bg-rose-500/20 dark:bg-rose-600/10 blur-2xl sm:blur-3xl animate-pulse transform-gpu" />
+        <div className="absolute top-1/2 -right-24 h-64 w-64 sm:h-96 sm:w-96 -translate-y-1/2 rounded-full bg-orange-500/20 dark:bg-orange-600/10 blur-2xl sm:blur-3xl animate-pulse transform-gpu" style={{ animationDelay: "2s" }} />
+        <div className="hidden sm:block absolute -bottom-24 left-1/4 h-96 w-96 rounded-full bg-amber-500/20 dark:bg-amber-600/10 blur-3xl animate-pulse transform-gpu" style={{ animationDelay: "4s" }} />
       </div>
 
       {/* Top Navbar */}
@@ -68,12 +68,12 @@ export default function RejectedPage() {
         animate="visible"
         className="relative z-10 w-full max-w-5xl"
       >
-        <div className="group relative overflow-hidden rounded-[2.5rem] bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-2xl p-1">
-          <div className="p-6 sm:p-10">
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="group relative overflow-hidden rounded-3xl sm:rounded-[2.5rem] bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-2xl p-1">
+          <div className="p-5 sm:p-8 lg:p-10">
+            <div className="grid grid-cols-1 gap-8 lg:gap-10 lg:grid-cols-12">
               
               {/* Left Column: Header & Student Info */}
-              <div className="flex flex-col justify-center border-b border-slate-100 dark:border-white/10 pb-10 lg:col-span-5 lg:border-r lg:border-b-0 lg:pr-10 lg:pb-0">
+              <div className="flex flex-col justify-center border-b border-slate-100 dark:border-white/10 pb-8 lg:col-span-5 lg:border-r lg:border-b-0 lg:pr-10 lg:pb-0">
                 <header className="text-center lg:text-left">
                   <motion.div
                     variants={itemVariants}

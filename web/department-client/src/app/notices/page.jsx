@@ -29,16 +29,16 @@ export default function NoticesPage() {
   const isAdmin = user?.role === "admin" || (user?.email || "").toLowerCase().trim() === "admin@cse.edu";
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 relative">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#030712] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-100 dark:selection:bg-indigo-900/40 relative overflow-x-clip">
       <Navbar />
 
       {/* Dynamic Background Blur Gradients */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90 backdrop-blur-[2px]">
-        <div className="absolute top-[5%] left-[20%] h-[400px] w-[400px] rounded-full bg-indigo-300/20 dark:bg-indigo-800/20 blur-[130px]" />
-        <div className="absolute top-[40%] right-[10%] h-[450px] w-[450px] rounded-full bg-purple-300/20 dark:bg-purple-900/20 blur-[140px]" />
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-slate-50/50 dark:bg-[#030712]/90">
+        <div className="absolute top-[5%] left-[10%] sm:left-[20%] h-[240px] w-[240px] sm:h-[400px] sm:w-[400px] rounded-full bg-indigo-300/20 dark:bg-indigo-800/20 blur-[70px] sm:blur-[120px] transform-gpu" />
+        <div className="absolute top-[40%] right-[5%] sm:right-[10%] h-[260px] w-[260px] sm:h-[450px] sm:w-[450px] rounded-full bg-purple-300/20 dark:bg-purple-900/20 blur-[75px] sm:blur-[130px] transform-gpu" />
       </div>
 
-      <main className="relative z-10 max-w-6xl mx-auto pt-36 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="relative z-10 max-w-6xl mx-auto pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8">
         <div className="mb-6">
           <Link
             href="/"

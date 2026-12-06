@@ -1,7 +1,10 @@
 const express = require('express');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { requireAdmin, noStore } = require('../middleware/roles');
 
 const router = express.Router();
+router.use(verifyToken, requireAdmin, noStore);
 
 // GET pending students
 router.get('/pending-students', async (req, res) => {

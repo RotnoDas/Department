@@ -49,25 +49,25 @@ export function PortalsPreview() {
   const user = session?.user;
 
   return (
-    <div id="portals" className="py-20 relative z-10 scroll-mt-24">
-      <div className="space-y-3 text-center mb-16">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 text-xs font-bold tracking-widest uppercase mb-2">
+    <div id="portals" className="py-12 sm:py-16 lg:py-20 relative z-10 scroll-mt-24">
+      <div className="space-y-3 text-center mb-10 sm:mb-14 lg:mb-16">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 text-[10px] sm:text-xs font-bold tracking-widest uppercase mb-2">
           <Sparkles className="w-3.5 h-3.5" />
           <span>Role-Based Gateways</span>
         </div>
-        <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="text-2xl sm:text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
           Choose Your Department Portal
         </h2>
-        <p className="text-sm md:text-base text-slate-500 dark:text-slate-400 max-w-2xl mx-auto">
+        <p className="text-xs sm:text-sm md:text-base text-slate-500 dark:text-slate-400 max-w-2xl mx-auto">
           Tailored dashboards designed specifically for students, faculty members, and department administrators.
         </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 max-w-6xl mx-auto">
         {PANELS.map((panel, idx) => (
           <article
             key={panel.role || idx}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-6 sm:p-7 shadow-[0_10px_30px_rgb(0,0,0,0.04)] dark:shadow-none border border-slate-200/80 dark:border-white/10 transition-all duration-300 hover:-translate-y-2 hover:shadow-xl hover:border-indigo-300 dark:hover:border-indigo-500/50"
+            className="group relative flex flex-col justify-between overflow-hidden rounded-3xl sm:rounded-[2rem] bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 sm:p-6 lg:p-7 shadow-[0_10px_30px_rgb(0,0,0,0.04)] dark:shadow-none border border-slate-200/80 dark:border-white/10 transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-2 hover:shadow-xl hover:border-indigo-300 dark:hover:border-indigo-500/50"
           >
             <div>
               <div className="mb-6 flex items-start justify-between">

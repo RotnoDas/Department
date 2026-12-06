@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { authClient, safeSignOut } from "@/lib/auth-client";
+import { authFetch } from "@/lib/api";
 import { 
   GraduationCap, 
   Clock, 
@@ -396,7 +397,7 @@ export default function StudentDashboardPage() {
     const serverUrl = getServerUrl();
     setIsRoutineLoading(true);
     try {
-      const res = await fetch(`${serverUrl}/api/routines`);
+      const res = await authFetch(`/api/routines`);
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : (data.routines || []);
@@ -533,7 +534,7 @@ export default function StudentDashboardPage() {
     if (showToast) setIsRefreshing(true);
     const serverUrl = getServerUrl();
     try {
-      const res = await fetch(`${serverUrl}/api/students/email/${encodeURIComponent(user.email)}`);
+      const res = await authFetch(`/api/students/email/${encodeURIComponent(user.email)}`);
       if (res.ok) {
         const data = await res.json();
         setProfile(data);
@@ -644,13 +645,13 @@ export default function StudentDashboardPage() {
     try {
       let res;
       try {
-        res = await fetch(`${serverUrl}/api/students/profile/${encodeURIComponent(targetEmail)}`, {
+        res = await authFetch(`/api/students/profile/${encodeURIComponent(targetEmail)}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ image: photoToSave }),
         });
       } catch (err) {
-        res = await fetch(`${serverUrl}/api/students/profile/${encodeURIComponent(targetEmail)}`, {
+        res = await authFetch(`/api/students/profile/${encodeURIComponent(targetEmail)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ image: photoToSave }),
@@ -718,14 +719,14 @@ export default function StudentDashboardPage() {
     try {
       let res;
       try {
-        res = await fetch(`${serverUrl}/api/students/profile/${encodeURIComponent(targetEmail)}`, {
+        res = await authFetch(`/api/students/profile/${encodeURIComponent(targetEmail)}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formData),
         });
       } catch (fetchErr) {
         console.warn("PUT failed, attempting PATCH fallback:", fetchErr);
-        res = await fetch(`${serverUrl}/api/students/profile/${encodeURIComponent(targetEmail)}`, {
+        res = await authFetch(`/api/students/profile/${encodeURIComponent(targetEmail)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formData),
@@ -1015,13 +1016,13 @@ export default function StudentDashboardPage() {
       {currentPage === "profile" && (
         <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
           {/* Student Profile Hero Card */}
-          <div id="profile" className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl text-slate-900 dark:text-white shadow-sm relative overflow-hidden scroll-mt-6 border border-slate-200/90 dark:border-white/10 transition-colors">
+          <div id="profile" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl text-slate-900 dark:text-white shadow-sm relative overflow-hidden scroll-mt-6 border border-slate-200/90 dark:border-white/10 transition-colors">
             {/* Decorative background glow */}
-            <div className="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/[0.05] dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-sky-500/[0.04] dark:bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -right-20 -top-20 w-56 h-56 sm:w-80 sm:h-80 bg-indigo-500/[0.05] dark:bg-indigo-500/15 rounded-full blur-2xl sm:blur-3xl pointer-events-none" />
+            <div className="absolute -left-20 -bottom-20 w-56 h-56 sm:w-80 sm:h-80 bg-sky-500/[0.04] dark:bg-sky-500/10 rounded-full blur-2xl sm:blur-3xl pointer-events-none" />
 
-            <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-              <div className="flex items-center gap-5">
+            <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-6">
+              <div className="flex flex-col xs:flex-row items-start xs:items-center gap-4 sm:gap-5 min-w-0">
                 <div className="relative group shrink-0">
                   <div className="h-20 w-20 sm:h-22 sm:w-22 rounded-3xl bg-indigo-50/80 dark:bg-white/10 backdrop-blur-md flex items-center justify-center text-indigo-700 dark:text-indigo-300 font-extrabold text-3xl border border-indigo-200/80 dark:border-white/20 shadow-xs overflow-hidden ring-2 ring-indigo-500/10 dark:ring-white/10">
                     {displayImage ? (
@@ -1099,7 +1100,7 @@ export default function StudentDashboardPage() {
 
           {/* Account Verification Gate / Status Banner */}
           {isPending ? (
-            <div className="p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-amber-200/80 dark:border-amber-800/60 shadow-lg space-y-6">
+            <div className="p-4 xs:p-5 sm:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-amber-200/80 dark:border-amber-800/60 shadow-lg space-y-5 sm:space-y-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-4">
                   <div className="h-12 w-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -1148,7 +1149,7 @@ export default function StudentDashboardPage() {
           )}
 
           {/* Registered Curriculum & Course Workspaces Quick Launcher */}
-          <div className="p-7 sm:p-8 rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-6 transition-colors">
+          <div className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/95 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
@@ -1229,7 +1230,7 @@ export default function StudentDashboardPage() {
       {/* ── Page 2: Profile Settings & Face Biometrics ── */}
       {currentPage === "profile-settings" && (
         <div className="animate-in fade-in duration-300">
-          <div id="profile-settings" className="p-7 sm:p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6">
+          <div id="profile-settings" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
@@ -1695,7 +1696,7 @@ export default function StudentDashboardPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-white/5">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Student Roll</span>
                 <span className="text-sm font-extrabold text-slate-900 dark:text-white mt-1 block">
@@ -1817,7 +1818,7 @@ export default function StudentDashboardPage() {
       {/* ── Page 4: Smart Face Attendance & 10m Geofence ── */}
       {currentPage === "attendance" && (
         <div className="animate-in fade-in duration-300">
-          <div id="attendance" className="p-7 sm:p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-7 transition-colors scroll-mt-6">
+          <div id="attendance" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-7 transition-colors scroll-mt-6">
         {/* Section Top Header */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-white/10">
           <div>
@@ -2362,7 +2363,7 @@ export default function StudentDashboardPage() {
       {/* ── Page 5: Class Routine & Timetable ── */}
       {currentPage === "routine" && (
         <div className="animate-in fade-in duration-300">
-          <div id="routine" className="p-8 rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-6 transition-colors scroll-mt-6">
+          <div id="routine" className="p-4 xs:p-5 sm:p-7 lg:p-8 rounded-3xl sm:rounded-[2rem] bg-white/90 dark:bg-slate-900/80 backdrop-blur-xl border border-white dark:border-white/10 shadow-sm space-y-5 sm:space-y-6 transition-colors scroll-mt-6">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/10">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
@@ -2411,9 +2412,9 @@ export default function StudentDashboardPage() {
           onExpand={() => toggleSection("routine")}
           sectionName="Curriculum Courses & Weekly Routine"
         >
-        {/* View Mode Tabs: Weekly Routine Grid vs Curriculum Courses */}
+          {/* View Mode Tabs: Weekly Routine Grid vs Curriculum Courses */}
         <div className="flex items-center justify-between flex-wrap gap-3 pt-1">
-          <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700/50 text-xs font-bold">
+          <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700/50 text-xs font-bold overflow-x-auto max-w-full scrollbar-none">
             <button
               type="button"
               onClick={() => setRoutineTab("grid")}
@@ -2626,7 +2627,7 @@ export default function StudentDashboardPage() {
             {/* Filter & Search Bar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
               {/* Category Filter Pills */}
-              <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700/50 text-xs font-bold">
+              <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700/50 text-xs font-bold overflow-x-auto max-w-full scrollbar-none">
                 <button
                   type="button"
                   onClick={() => setCourseFilter("all")}

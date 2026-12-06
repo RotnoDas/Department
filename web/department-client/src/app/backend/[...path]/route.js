@@ -1,23 +1,64 @@
 // Clean, reliable server-side proxy route forwarding client requests to the Node backend on port 5000.
 // Avoids forwarding hop-by-hop headers (like transfer-encoding or content-length) that break Node's undici fetch.
 
+import { auth } from "@/lib/auth";
+
 const BACKEND_BASE = process.env.SERVER_INTERNAL_URL || "http://127.0.0.1:5000";
+const INTERNAL_PROXY_SECRET =
+  process.env.INTERNAL_PROXY_SECRET ||
+  process.env.FACE_SERVICE_SECRET ||
+  process.env.BETTER_AUTH_SECRET ||
+  "";
 
 async function proxyRequest(req, pathSegments) {
-  const targetPath = Array.isArray(pathSegments) ? pathSegments.join("/") : "";
+  const segments = Array.isArray(pathSegments) ? pathSegments : [];
+  const targetPath = segments.join("/");
+
+  // Prevent path traversal and limit proxy surface strictly to Express /api and /uploads
+  const hasUnsafeSegment = segments.some((s) => !s || s === "." || s === ".." || s.includes("\\") || s.includes("\0"));
+  const isAllowedRoot = targetPath.startsWith("api/") || targetPath === "api" || targetPath.startsWith("uploads/");
+  if (hasUnsafeSegment || !isAllowedRoot) {
+    return new Response(
+      JSON.stringify({ success: false, error: "Invalid backend path.", code: "INVALID_PATH" }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
   const search = req.nextUrl?.search || "";
   const targetUrl = `${BACKEND_BASE}/${targetPath}${search}`;
 
-  // Forward only necessary application headers
+  // Protect sensitive static upload directories via verified Better Auth session
+  const requiresSessionForUpload =
+    targetPath.startsWith("uploads/assignments/") ||
+    targetPath.startsWith("uploads/course-messages/");
+
+  let hasVerifiedSession = false;
+  if (requiresSessionForUpload) {
+    try {
+      const session = await auth.api.getSession({ headers: req.headers });
+      hasVerifiedSession = Boolean(session?.user?.email && session?.user?.status !== "rejected");
+    } catch {
+      hasVerifiedSession = false;
+    }
+    if (!hasVerifiedSession && !req.headers.get("authorization")) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Authentication required to access this file.", code: "UNAUTHORIZED" }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
+  }
+
+  // Forward only safe application headers (never forward untrusted client x-internal-* headers)
   const forwardHeaders = {};
-  const auth = req.headers.get("authorization");
-  if (auth) forwardHeaders["authorization"] = auth;
+  const authorization = req.headers.get("authorization");
+  if (authorization) forwardHeaders["authorization"] = authorization;
   const contentType = req.headers.get("content-type");
   if (contentType) forwardHeaders["content-type"] = contentType;
   const accept = req.headers.get("accept");
   if (accept) forwardHeaders["accept"] = accept;
-  const internalSecret = req.headers.get("x-internal-secret");
-  if (internalSecret) forwardHeaders["x-internal-secret"] = internalSecret;
+  if (hasVerifiedSession && INTERNAL_PROXY_SECRET) {
+    forwardHeaders["x-internal-proxy-secret"] = INTERNAL_PROXY_SECRET;
+  }
 
   const range = req.headers.get("range");
   if (range) forwardHeaders["range"] = range;
@@ -43,7 +84,6 @@ async function proxyRequest(req, pathSegments) {
       cache: "no-store",
     });
 
-    const responseBody = await res.arrayBuffer();
     const responseHeaders = new Headers();
     const resContentType = res.headers.get("content-type");
     if (resContentType) {
@@ -69,8 +109,12 @@ async function proxyRequest(req, pathSegments) {
     if (contentDisposition) {
       responseHeaders.set("content-disposition", contentDisposition);
     }
+    const nosniff = res.headers.get("x-content-type-options");
+    if (nosniff) {
+      responseHeaders.set("x-content-type-options", nosniff);
+    }
 
-    return new Response(responseBody, {
+    return new Response(res.body, {
       status: res.status,
       statusText: res.statusText,
       headers: responseHeaders,
@@ -80,7 +124,7 @@ async function proxyRequest(req, pathSegments) {
     return new Response(
       JSON.stringify({
         success: false,
-        error: `Backend unreachable at ${targetUrl}: ${err.message}`,
+        error: "Backend service is temporarily unavailable.",
         code: "BACKEND_UNREACHABLE",
       }),
       {
@@ -117,10 +161,11 @@ export async function DELETE(req, { params }) {
 }
 
 export async function OPTIONS() {
+  const allowedOrigin = process.env.BETTER_AUTH_URL || "http://localhost:3000";
   return new Response(null, {
     status: 204,
     headers: {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": allowedOrigin,
       "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type,Authorization",
     },

@@ -323,21 +323,21 @@ export function HelpSupport() {
   }), [submissions]);
 
   return (
-    <div id="support" className="py-24 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
+    <div id="support" className="py-12 sm:py-16 lg:py-24 relative z-10 max-w-7xl mx-auto px-0 sm:px-4 lg:px-8 scroll-mt-24">
       
       {/* Background Decorative Blur */}
-      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-gradient-to-r from-sky-500/10 via-rose-500/10 to-emerald-500/10 blur-[130px] rounded-full -z-10" />
+      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] sm:w-[600px] lg:w-[800px] h-[260px] sm:h-[340px] lg:h-[400px] bg-gradient-to-r from-sky-500/10 via-rose-500/10 to-emerald-500/10 blur-[70px] sm:blur-[100px] lg:blur-[130px] rounded-full -z-10" />
 
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+      <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 lg:mb-16 space-y-2.5 sm:space-y-3">
         <motion.div 
           initial={{ opacity: 0, y: 15 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/60 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest"
+          className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/60 text-[10px] sm:text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest"
         >
           <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-          <span>Student & Public Assistance</span>
+          <span>Student &amp; Public Assistance</span>
         </motion.div>
         
         <motion.h2 
@@ -345,9 +345,9 @@ export function HelpSupport() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.1 }}
-          className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white"
+          className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white"
         >
-          Support & Complaints Desk
+          Support &amp; Complaints Desk
         </motion.h2>
         
         <motion.p 
@@ -355,14 +355,14 @@ export function HelpSupport() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.2 }}
-          className="text-sm sm:text-base text-slate-600 dark:text-slate-400 font-normal leading-relaxed"
+          className="text-xs sm:text-base text-slate-600 dark:text-slate-400 font-normal leading-relaxed"
         >
           Resolve academic inquiries, report technical portal errors, or lodge confidential grievances directly to department administration.
         </motion.p>
       </div>
 
       {/* 3 Main Interactive Support Action Cards */}
-      <div className="grid md:grid-cols-3 gap-6 sm:gap-8 mb-16">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-7 xl:gap-8 mb-12 sm:mb-16">
         
         {/* 1. Technical Support Card */}
         <motion.div 
@@ -370,7 +370,7 @@ export function HelpSupport() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-40px" }}
           transition={{ duration: 0.4 }}
-          className="group relative overflow-hidden bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl p-7 sm:p-8 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none border border-slate-200/80 dark:border-white/10 hover:border-sky-400 dark:hover:border-sky-500/60 hover:shadow-[0_20px_45px_rgba(14,165,233,0.12)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl p-5 sm:p-6 md:p-5 lg:p-7 xl:p-8 rounded-3xl sm:rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none border border-slate-200/80 dark:border-white/10 hover:border-sky-400 dark:hover:border-sky-500/60 hover:shadow-[0_20px_45px_rgba(14,165,233,0.12)] hover:-translate-y-1.5 transition-[box-shadow,border-color,transform] duration-300 flex flex-col justify-between"
         >
           <div className="space-y-5">
             <div className="h-14 w-14 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-100 dark:border-sky-900/40 flex items-center justify-center text-sky-500 shadow-sm group-hover:scale-110 transition-transform duration-300">
@@ -411,7 +411,7 @@ export function HelpSupport() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-40px" }}
           transition={{ duration: 0.4, delay: 0.1 }}
-          className="group relative overflow-hidden bg-gradient-to-br from-rose-600 to-rose-700 dark:from-rose-600 dark:to-rose-800 p-7 sm:p-8 rounded-[2.5rem] shadow-[0_15px_35px_rgba(244,63,94,0.3)] hover:shadow-[0_25px_50px_rgba(244,63,94,0.45)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between text-white"
+          className="group relative overflow-hidden bg-gradient-to-br from-rose-600 to-rose-700 dark:from-rose-600 dark:to-rose-800 p-5 sm:p-6 md:p-5 lg:p-7 xl:p-8 rounded-3xl sm:rounded-[2.5rem] shadow-[0_15px_35px_rgba(244,63,94,0.3)] hover:shadow-[0_25px_50px_rgba(244,63,94,0.45)] hover:-translate-y-1.5 transition-[box-shadow,transform] duration-300 flex flex-col justify-between text-white"
         >
           {/* Subtle pattern background */}
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] opacity-10 pointer-events-none" />
@@ -475,7 +475,7 @@ export function HelpSupport() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-40px" }}
           transition={{ duration: 0.4, delay: 0.2 }}
-          className="group relative overflow-hidden bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl p-7 sm:p-8 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none border border-slate-200/80 dark:border-white/10 hover:border-emerald-400 dark:hover:border-emerald-500/60 hover:shadow-[0_20px_45px_rgba(16,185,129,0.12)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl p-5 sm:p-6 md:p-5 lg:p-7 xl:p-8 rounded-3xl sm:rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none border border-slate-200/80 dark:border-white/10 hover:border-emerald-400 dark:hover:border-emerald-500/60 hover:shadow-[0_20px_45px_rgba(16,185,129,0.12)] hover:-translate-y-1.5 transition-[box-shadow,border-color,transform] duration-300 flex flex-col justify-between"
         >
           <div className="space-y-5">
             <div className="h-14 w-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center text-emerald-500 shadow-sm group-hover:scale-110 transition-transform duration-300">
@@ -521,7 +521,7 @@ export function HelpSupport() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-40px" }}
         transition={{ duration: 0.4 }}
-        className="mt-4 mb-16 rounded-[2.5rem] bg-white/70 dark:bg-slate-900/70 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.03)] dark:shadow-none p-6 sm:p-10 space-y-8"
+        className="mt-4 mb-12 sm:mb-16 rounded-3xl sm:rounded-[2.5rem] bg-white/70 dark:bg-slate-900/70 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.03)] dark:shadow-none p-5 sm:p-8 lg:p-10 space-y-6 sm:space-y-8"
       >
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200/60 dark:border-white/10">
@@ -589,7 +589,7 @@ export function HelpSupport() {
           </div>
 
           {/* Quick Track by Reference Code Form */}
-          <form onSubmit={handleTrackLookup} className="flex items-center gap-2 max-w-md w-full lg:w-auto">
+          <form onSubmit={handleTrackLookup} className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2 max-w-md w-full lg:w-auto">
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -843,12 +843,12 @@ export function HelpSupport() {
       {/* ── MODALS ───────────────────────────────────────────────────────── */}
       <AnimatePresence>
         {activeModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-[2.5rem] border border-white dark:border-white/10 p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto"
+              className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl sm:rounded-[2.5rem] border border-white dark:border-white/10 p-5 sm:p-8 shadow-2xl space-y-5 sm:space-y-6 max-h-[90dvh] overflow-y-auto overscroll-contain"
             >
               
               {/* Submission Success State */}

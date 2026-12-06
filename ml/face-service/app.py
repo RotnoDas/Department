@@ -24,6 +24,7 @@ to do with the result.
 from __future__ import annotations
 
 import base64
+import hmac
 import os
 import threading
 from pathlib import Path
@@ -83,9 +84,12 @@ app = FastAPI(title="Department Face Verification Service", version="1.0.0")
 
 @app.middleware("http")
 async def require_internal_secret(request: Request, call_next):
-    # Only the Node server may call /analyze. Checked before body parsing.
-    if request.url.path != "/health" and INTERNAL_SECRET:
-        if request.headers.get("x-internal-secret") != INTERNAL_SECRET:
+    # Only the Node server may call /analyze. Fail-closed if secret is missing or mismatched.
+    if request.url.path != "/health":
+        if not INTERNAL_SECRET:
+            return JSONResponse(status_code=503, content={"detail": "Face service secret not configured"})
+        provided = request.headers.get("x-internal-secret") or ""
+        if not hmac.compare_digest(provided, INTERNAL_SECRET):
             return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
     return await call_next(request)
 
@@ -192,7 +196,8 @@ def eye_aspect_ratio(img: np.ndarray, face: np.ndarray) -> Optional[float]:
 
 
 # ── Core analysis ──────────────────────────────────────────────────────────────
-def analyze(req: AnalyzeRequest) -> dict:
+def decode_and_group_frames(req: AnalyzeRequest) -> dict[str, list[np.ndarray]]:
+    """Decode and resize all incoming frames outside the shared OpenCV model lock."""
     expected = set(req.steps)
     by_step: dict[str, list[np.ndarray]] = {s: [] for s in expected}
     for fr in req.frames:
@@ -205,7 +210,11 @@ def analyze(req: AnalyzeRequest) -> dict:
     for s in expected:
         if not by_step[s]:
             raise LivenessFailure("MISSING_STEP", f"Missing frames for step '{s}'.", s)
+    return by_step
 
+
+def analyze_decoded(req: AnalyzeRequest, by_step: dict[str, list[np.ndarray]]) -> dict:
+    expected = set(req.steps)
     metrics: dict = {}
 
     # 1. Center frames → identity anchor, must be frontal and single-person.
@@ -263,10 +272,27 @@ def analyze(req: AnalyzeRequest) -> dict:
             direction = "LEFT" if step == "left" else "RIGHT"
             raise LivenessFailure("TURN_NOT_DETECTED", f"Head turn to your {direction} was not detected. Turn a little more.", step)
 
-    # 3. Blink.
+    # 3. Blink + liveness temporal variance check.
     if "blink" in expected:
+        blink_frames = by_step["blink"]
+        if len(blink_frames) >= 2:
+            base_gray = cv2.cvtColor(blink_frames[0], cv2.COLOR_BGR2GRAY)
+            max_frame_delta = 0.0
+            for candidate_img in blink_frames[1:]:
+                cur_gray = cv2.cvtColor(candidate_img, cv2.COLOR_BGR2GRAY)
+                if cur_gray.shape == base_gray.shape:
+                    delta = float(np.mean(cv2.absdiff(cur_gray, base_gray)))
+                    if delta > max_frame_delta:
+                        max_frame_delta = delta
+            if max_frame_delta < 0.25:
+                raise LivenessFailure(
+                    "STATIC_FRAMES",
+                    "Static or frozen image sequence detected. Use a live camera and blink naturally.",
+                    "blink",
+                )
+
         ears = []
-        for img in by_step["blink"]:
+        for img in blink_frames:
             try:
                 face = primary_face(img, "blink", strict_single=True)
             except LivenessFailure as lf:
@@ -320,8 +346,9 @@ def health():
 @app.post("/analyze")
 def analyze_route(req: AnalyzeRequest):
     try:
+        by_step = decode_and_group_frames(req)
         with _lock:
-            return analyze(req)
+            return analyze_decoded(req, by_step)
     except LivenessFailure as lf:
         return {"ok": False, "liveness": False, "code": lf.code, "reason": lf.message, "step": lf.step}
 

@@ -6,8 +6,12 @@ const path = require('path');
 const fs = require('fs');
 const { ObjectId } = require('mongodb');
 const { getCollections } = require('../config/db');
+const { verifyToken } = require('../middleware/auth');
+const { requireTeacher, noStore } = require('../middleware/roles');
+const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
 
 const router = express.Router();
+router.use(noStore);
 
 // Ensure upload directory exists
 const materialsDir = path.join(__dirname, '..', 'uploads', 'materials');
@@ -29,12 +33,13 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
+  fileFilter: createSafeFileFilter(),
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
 });
 
 // ── GET /api/materials ────────────────────────────────────────
 // Query: ?semester=7&course=CSE4201&search=...
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
     const { materials } = getCollections();
     const { semester, course, search } = req.query;
@@ -57,12 +62,13 @@ router.get('/', async (req, res) => {
       conditions.push({ course: { $regex: clean.split('').join('\\s*[-]?\\s*'), $options: 'i' } });
     }
     if (search) {
+      const safeSearch = escapeRegex(String(search).trim());
       conditions.push({
         $or: [
-          { title: { $regex: search, $options: 'i' } },
-          { course: { $regex: search, $options: 'i' } },
-          { teacherName: { $regex: search, $options: 'i' } },
-          { type: { $regex: search, $options: 'i' } },
+          { title: { $regex: safeSearch, $options: 'i' } },
+          { course: { $regex: safeSearch, $options: 'i' } },
+          { teacherName: { $regex: safeSearch, $options: 'i' } },
+          { type: { $regex: safeSearch, $options: 'i' } },
         ],
       });
     }
@@ -78,7 +84,7 @@ router.get('/', async (req, res) => {
 });
 
 // ── POST /api/materials (Teacher Uploads Study Material) ───────
-router.post('/', upload.single('file'), async (req, res) => {
+router.post('/', verifyToken, requireTeacher, upload.single('file'), async (req, res) => {
   try {
     const { materials } = getCollections();
     const { title, course, type, semester, teacherName, teacherEmail } = req.body;
@@ -132,7 +138,7 @@ router.post('/', upload.single('file'), async (req, res) => {
 });
 
 // ── DELETE /api/materials/:id ────────────────────────────────
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, requireTeacher, async (req, res) => {
   try {
     const { materials } = getCollections();
     const { id } = req.params;
