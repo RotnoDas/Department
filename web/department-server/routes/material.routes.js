@@ -9,13 +9,13 @@ const { getCollections } = require('../config/db');
 const { verifyToken } = require('../middleware/auth');
 const { requireTeacher, noStore } = require('../middleware/roles');
 const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
+const { ensureUploadDir, persistUpload, removeUploadedFile } = require('../utils/storage');
 
 const router = express.Router();
 router.use(noStore);
 
 // Ensure upload directory exists
-const materialsDir = path.join(__dirname, '..', 'uploads', 'materials');
-fs.mkdirSync(materialsDir, { recursive: true });
+const materialsDir = ensureUploadDir('materials');
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -99,7 +99,7 @@ router.post('/', verifyToken, requireTeacher, upload.single('file'), async (req,
     let fileSize = 0;
 
     if (req.file) {
-      filePath = `/uploads/materials/${req.file.filename}`;
+      filePath = await persistUpload(req.file, 'materials');
       originalName = req.file.originalname;
       fileMime = req.file.mimetype;
       fileSize = req.file.size;
@@ -153,12 +153,7 @@ router.delete('/:id', verifyToken, requireTeacher, async (req, res) => {
     }
 
     if (material.filePath) {
-      const diskPath = path.join(__dirname, '..', material.filePath.replace(/^\//, ''));
-      try {
-        if (fs.existsSync(diskPath)) fs.unlinkSync(diskPath);
-      } catch (e) {
-        console.warn('Could not delete material file from disk:', e.message);
-      }
+      removeUploadedFile(material.filePath);
     }
 
     await materials.deleteOne({ _id: new ObjectId(id) });

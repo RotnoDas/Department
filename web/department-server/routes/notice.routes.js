@@ -9,12 +9,12 @@ const { getCollections } = require('../config/db');
 const { verifyToken } = require('../middleware/auth');
 const { requireTeacher, resolveCallerAuthority } = require('../middleware/roles');
 const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
+const { ensureUploadDir, persistUpload, removeUploadedFile } = require('../utils/storage');
 
 const router = express.Router();
 
 // ── UPLOAD STORAGE CONFIGURATION ───────────────────────────────────────────
-const uploadsDir = path.join(__dirname, '..', 'uploads', 'notices');
-fs.mkdirSync(uploadsDir, { recursive: true });
+const uploadsDir = ensureUploadDir('notices');
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
@@ -61,8 +61,8 @@ const classifyFileType = (mime = '', name = '') => {
   return 'other';
 };
 
-const formatFileMetadata = (file) => ({
-  filePath: `/uploads/notices/${file.filename}`,
+const formatFileMetadata = async (file) => ({
+  filePath: await persistUpload(file, 'notices'),
   originalName: file.originalname,
   fileMime: file.mimetype,
   fileSize: file.size,
@@ -71,16 +71,7 @@ const formatFileMetadata = (file) => ({
 });
 
 const removeDiskFile = (filePath) => {
-  if (!filePath || typeof filePath !== 'string') return;
-  try {
-    const relative = filePath.replace(/^\/+/, '');
-    const fullPath = path.resolve(__dirname, '..', relative);
-    if (fullPath.startsWith(uploadsDir) && fs.existsSync(fullPath)) {
-      fs.unlinkSync(fullPath);
-    }
-  } catch (err) {
-    console.warn('[notice] Could not remove uploaded file:', filePath, err.message);
-  }
+  removeUploadedFile(filePath);
 };
 
 // ── ROUTES ────────────────────────────────────────────────────────────────
@@ -232,10 +223,14 @@ router.post('/', verifyToken, requireTeacher, (req, res) => {
       // Collect attachments
       const attachments = [];
       if (req.files?.attachments && req.files.attachments.length > 0) {
-        req.files.attachments.forEach((file) => attachments.push(formatFileMetadata(file)));
+        for (const file of req.files.attachments) {
+          attachments.push(await formatFileMetadata(file));
+        }
       }
       if (req.files?.file && req.files.file.length > 0) {
-        req.files.file.forEach((file) => attachments.push(formatFileMetadata(file)));
+        for (const file of req.files.file) {
+          attachments.push(await formatFileMetadata(file));
+        }
       }
 
       // Process audio note
@@ -243,7 +238,7 @@ router.post('/', verifyToken, requireTeacher, (req, res) => {
       if (req.files?.audio && req.files.audio.length > 0) {
         const audioFile = req.files.audio[0];
         audio = {
-          filePath: `/uploads/notices/${audioFile.filename}`,
+          filePath: await persistUpload(audioFile, 'notices'),
           originalName: audioFile.originalname || 'voice-announcement.webm',
           fileMime: audioFile.mimetype,
           fileSize: audioFile.size,
@@ -359,10 +354,14 @@ router.put('/:id', verifyToken, requireTeacher, (req, res) => {
 
       const newAttachments = [];
       if (req.files?.attachments && req.files.attachments.length > 0) {
-        req.files.attachments.forEach((file) => newAttachments.push(formatFileMetadata(file)));
+        for (const file of req.files.attachments) {
+          newAttachments.push(await formatFileMetadata(file));
+        }
       }
       if (req.files?.file && req.files.file.length > 0) {
-        req.files.file.forEach((file) => newAttachments.push(formatFileMetadata(file)));
+        for (const file of req.files.file) {
+          newAttachments.push(await formatFileMetadata(file));
+        }
       }
 
       const updatedAttachments = [...existingAttachments, ...newAttachments];
@@ -377,7 +376,7 @@ router.put('/:id', verifyToken, requireTeacher, (req, res) => {
         if (existing.audio?.filePath) removeDiskFile(existing.audio.filePath);
         const audioFile = req.files.audio[0];
         updatedAudio = {
-          filePath: `/uploads/notices/${audioFile.filename}`,
+          filePath: await persistUpload(audioFile, 'notices'),
           originalName: audioFile.originalname || 'voice-announcement.webm',
           fileMime: audioFile.mimetype,
           fileSize: audioFile.size,

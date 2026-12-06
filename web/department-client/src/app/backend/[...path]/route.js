@@ -160,8 +160,14 @@ export async function DELETE(req, { params }) {
   return proxyRequest(req, resolved.path);
 }
 
+export const maxDuration = 60;
+
 export async function OPTIONS() {
-  const allowedOrigin = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+  const allowedOrigin =
+    process.env.BETTER_AUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000");
   return new Response(null, {
     status: 204,
     headers: {

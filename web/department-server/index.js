@@ -7,6 +7,7 @@ const http = require('http');
 const cors = require('cors');
 const { connectDB } = require('./config/db');
 const { seedInitialData } = require('./utils/seed');
+const { UPLOAD_ROOT, ensureUploadDir, serveUploadFromBlob } = require('./utils/storage');
 
 // Import modular route handlers
 const authRoutes = require('./routes/auth.routes');
@@ -54,10 +55,10 @@ const globalRateLimiter = createRateLimiter({
 app.use('/api', globalRateLimiter);
 
 // Ensure upload directories exist
-fs.mkdirSync(path.join(__dirname, 'uploads', 'notices'), { recursive: true });
-fs.mkdirSync(path.join(__dirname, 'uploads', 'assignments'), { recursive: true });
-fs.mkdirSync(path.join(__dirname, 'uploads', 'materials'), { recursive: true });
-fs.mkdirSync(path.join(__dirname, 'uploads', 'course-messages'), { recursive: true });
+ensureUploadDir('notices');
+ensureUploadDir('assignments');
+ensureUploadDir('materials');
+ensureUploadDir('course-messages');
 
 const extraAllowedOrigins = String(process.env.ALLOWED_ORIGINS || '')
   .split(',')
@@ -70,6 +71,8 @@ const allowedOrigins = new Set([
   "http://127.0.0.1:3000",
   "http://localhost:3001",
   "http://127.0.0.1:3001",
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+  ...(process.env.VERCEL_PROJECT_PRODUCTION_URL ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`] : []),
   ...extraAllowedOrigins,
 ]);
 
@@ -111,7 +114,40 @@ const requireUploadAuthForPrivateDirs = (req, res, next) => {
   }
   return next();
 };
-app.use('/uploads', requireUploadAuthForPrivateDirs, hardenUploadHeaders, express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', requireUploadAuthForPrivateDirs, hardenUploadHeaders, express.static(UPLOAD_ROOT), serveUploadFromBlob);
+
+// Fast health check before DB init
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, status: 'healthy', service: 'department-server' });
+});
+
+// Lazy serverless initialization (DB connection, indexes, initial seed)
+let initPromise = null;
+function ensureInitialized() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      const { collections } = await connectDB();
+      await seedInitialData(collections);
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+app.use(async (req, res, next) => {
+  if (req.path === '/' || req.path === '/api/health') {
+    return next();
+  }
+  try {
+    await ensureInitialized();
+    return next();
+  } catch (err) {
+    console.error('[server] Database initialization failed:', err);
+    return res.status(503).json({ success: false, error: 'Database unavailable' });
+  }
+});
 
 // ── MOUNT ROUTERS ─────────────────────────────────────────────
 // Auth routes (/api/me)
@@ -175,8 +211,7 @@ app.get('/', (req, res) => {
 // ── DATABASE & SERVER INITIALIZATION ──────────────────────────
 async function startServer() {
   try {
-    const { collections } = await connectDB();
-    await seedInitialData(collections);
+    await ensureInitialized();
 
     const server = http.createServer({ maxHeaderSize: 65536 }, app);
     server.listen(port, () => {
@@ -198,4 +233,8 @@ async function startServer() {
   }
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+module.exports = app;

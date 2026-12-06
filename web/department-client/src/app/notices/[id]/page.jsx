@@ -29,7 +29,7 @@ import { Footer } from "@/components/footer/Footer";
 import NoticeAudioPlayer from "@/components/notice/NoticeAudioPlayer";
 import NoticeAttachment from "@/components/notice/NoticeAttachment";
 
-const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
+const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "/backend";
 
 // Fallback notices for local sample IDs
 const SAMPLE_NOTICES = {

@@ -9,13 +9,13 @@ const { getCollections } = require('../config/db');
 const { verifyToken } = require('../middleware/auth');
 const { requireTeacher, resolveCallerAuthority, noStore } = require('../middleware/roles');
 const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
+const { ensureUploadDir, persistUpload } = require('../utils/storage');
 
 const router = express.Router();
 router.use(noStore);
 
 // Ensure upload directory exists for course messages (audio, video, documents, files)
-const messagesUploadDir = path.join(__dirname, '..', 'uploads', 'course-messages');
-fs.mkdirSync(messagesUploadDir, { recursive: true });
+const messagesUploadDir = ensureUploadDir('course-messages');
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -222,7 +222,7 @@ router.post('/upload', verifyToken, upload.single('file'), async (req, res) => {
       return res.status(400).json({ error: 'No file was uploaded.' });
     }
 
-    const fileUrl = `/uploads/course-messages/${req.file.filename}`;
+    const fileUrl = await persistUpload(req.file, 'course-messages');
     const detectedType = detectFileType(req.file.mimetype, req.file.originalname);
 
     res.json({
@@ -265,7 +265,7 @@ router.post('/send', verifyToken, upload.single('file'), async (req, res) => {
 
     // If file sent via multipart directly
     if (req.file) {
-      fileUrl = `/uploads/course-messages/${req.file.filename}`;
+      fileUrl = await persistUpload(req.file, 'course-messages');
       fileName = req.file.originalname;
       fileSize = req.file.size;
       mimeType = req.file.mimetype;

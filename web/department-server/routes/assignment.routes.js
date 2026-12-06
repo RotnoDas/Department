@@ -9,13 +9,13 @@ const { getCollections } = require('../config/db');
 const { verifyToken } = require('../middleware/auth');
 const { requireStudent, requireTeacher, resolveCallerAuthority, noStore } = require('../middleware/roles');
 const { escapeRegex, createSafeFileFilter } = require('../middleware/security');
+const { ensureUploadDir, persistUpload, removeUploadedFile } = require('../utils/storage');
 
 const router = express.Router();
 router.use(noStore);
 
 // Ensure upload directories exist
-const assignmentsDir = path.join(__dirname, '..', 'uploads', 'assignments');
-fs.mkdirSync(assignmentsDir, { recursive: true });
+const assignmentsDir = ensureUploadDir('assignments');
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -139,7 +139,7 @@ router.post('/', verifyToken, requireTeacher, upload.single('file'), async (req,
     let fileSize = 0;
 
     if (req.file) {
-      filePath = `/uploads/assignments/${req.file.filename}`;
+      filePath = await persistUpload(req.file, 'assignments');
       originalName = req.file.originalname;
       fileMime = req.file.mimetype;
       fileSize = req.file.size;
@@ -193,22 +193,14 @@ router.delete('/:id', verifyToken, requireTeacher, async (req, res) => {
 
     // Delete attachment file if exists
     if (assignment.filePath) {
-      const diskPath = path.join(__dirname, '..', assignment.filePath.replace(/^\//, ''));
-      try {
-        if (fs.existsSync(diskPath)) fs.unlinkSync(diskPath);
-      } catch (e) {
-        console.warn('Could not delete assignment file from disk:', e.message);
-      }
+      removeUploadedFile(assignment.filePath);
     }
 
     // Delete all submissions & files
     const subs = await assignmentSubmissions.find({ assignmentId: new ObjectId(id) }).toArray();
     for (const sub of subs) {
       if (sub.filePath) {
-        const subDiskPath = path.join(__dirname, '..', sub.filePath.replace(/^\//, ''));
-        try {
-          if (fs.existsSync(subDiskPath)) fs.unlinkSync(subDiskPath);
-        } catch (e) {}
+        removeUploadedFile(sub.filePath);
       }
     }
 
@@ -253,7 +245,7 @@ router.post('/:id/submit', verifyToken, requireStudent({ approved: true }), uplo
     let fileSize = 0;
 
     if (req.file) {
-      filePath = `/uploads/assignments/${req.file.filename}`;
+      filePath = await persistUpload(req.file, 'assignments');
       originalName = req.file.originalname;
       fileMime = req.file.mimetype;
       fileSize = req.file.size;
@@ -274,12 +266,9 @@ router.post('/:id/submit', verifyToken, requireStudent({ approved: true }), uplo
     });
 
     if (existing) {
-      // If replacing file with new one, remove old one from disk
+      // If replacing file with new one, remove old one from storage
       if (filePath && existing.filePath) {
-        const oldPath = path.join(__dirname, '..', existing.filePath.replace(/^\//, ''));
-        try {
-          if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-        } catch (e) {}
+        removeUploadedFile(existing.filePath);
       }
 
       const updateData = {

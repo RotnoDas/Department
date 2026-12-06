@@ -94,7 +94,7 @@ export function DashboardSidebar({ isOpen, setIsOpen, user, profile }) {
     if (avatarUrl.startsWith("data:") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
       return avatarUrl;
     }
-    const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
+    const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "/backend";
     return `${serverUrl}${avatarUrl.startsWith("/") ? "" : "/"}${avatarUrl}`;
   }, [avatarUrl, avatarLoadError]);
 

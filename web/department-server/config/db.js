@@ -3,25 +3,30 @@ const { MongoClient, ServerApiVersion } = require('mongodb');
 let client;
 let db;
 let collections = {};
+let connectPromise = null;
 
 const connectDB = async () => {
   if (db) return { db, collections };
+  if (connectPromise) return connectPromise;
 
-  const uri = process.env.MONGO_URI;
-  if (!uri) {
-    throw new Error('MONGO_URI is not defined in environment variables');
-  }
+  connectPromise = (async () => {
+    const uri = process.env.MONGO_URI;
+    if (!uri) {
+      throw new Error('MONGO_URI is not defined in environment variables');
+    }
 
-  client = new MongoClient(uri, {
-    serverApi: {
-      version: ServerApiVersion.v1,
-      strict: true,
-      deprecationErrors: true,
-    },
-  });
+    client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 8000,
+      serverApi: {
+        version: ServerApiVersion.v1,
+        strict: true,
+        deprecationErrors: true,
+      },
+    });
 
-  await client.connect();
-  db = client.db(process.env.DB_NAME || 'department_db');
+    await client.connect();
+    db = client.db(process.env.DB_NAME || 'department_db');
 
   collections = {
     users: db.collection('user'),
@@ -108,8 +113,15 @@ const connectDB = async () => {
     await ensureIndex(collections.studyNotes, { courseCode: 1, studentEmail: 1, createdAt: -1 });
   }
 
-  console.log('Successfully connected to MongoDB!');
-  return { db, collections };
+    console.log('Successfully connected to MongoDB!');
+    return { db, collections };
+  })().catch((err) => {
+    connectPromise = null;
+    db = null;
+    throw err;
+  });
+
+  return connectPromise;
 };
 
 const getDB = () => db;

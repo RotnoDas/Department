@@ -1,26 +1,25 @@
 import { MongoClient } from "mongodb";
 
-if (!process.env.MONGODB_URI) {
+const uri = process.env.MONGODB_URI;
+if (!uri) {
   throw new Error('Invalid/Missing environment variable: "MONGODB_URI"');
 }
 
-const uri = process.env.MONGODB_URI;
-const options = {};
+const options = {
+  maxPoolSize: 10,
+  serverSelectionTimeoutMS: 8000,
+};
 
 let client;
 let clientPromise;
 
-if (process.env.NODE_ENV === "development") {
-  if (!global._mongoClient) {
-    global._mongoClient = new MongoClient(uri, options);
-    global._mongoClientPromise = global._mongoClient.connect();
-  }
-  client = global._mongoClient;
-  clientPromise = global._mongoClientPromise;
-} else {
-  client = new MongoClient(uri, options);
-  clientPromise = client.connect();
+if (!global._mongoClient) {
+  global._mongoClient = new MongoClient(uri, options);
+  global._mongoClientPromise = global._mongoClient.connect();
 }
+
+client = global._mongoClient;
+clientPromise = global._mongoClientPromise;
 
 const db = client.db(process.env.DB_NAME || "department_db");
 

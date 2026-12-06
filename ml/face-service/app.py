@@ -27,6 +27,7 @@ import base64
 import hmac
 import os
 import threading
+import urllib.request
 from pathlib import Path
 from typing import List, Literal, Optional
 
@@ -40,7 +41,18 @@ from pydantic import BaseModel, Field
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
-MODELS_DIR = BASE_DIR / "models"
+MODEL_URLS = {
+    "face_detection_yunet_2023mar.onnx": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    "face_recognition_sface_2021dec.onnx": "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
+    "lbfmodel.yaml": "https://raw.githubusercontent.com/kurnianggoro/GSOC2017/master/data/lbfmodel.yaml",
+}
+
+_local_models_dir = BASE_DIR / "models"
+_has_local_models = all(
+    (_local_models_dir / fname).exists() and (_local_models_dir / fname).stat().st_size > 0
+    for fname in MODEL_URLS
+)
+MODELS_DIR = _local_models_dir if _has_local_models else (Path("/tmp/models") if os.getenv("VERCEL") else _local_models_dir)
 YUNET_PATH = MODELS_DIR / "face_detection_yunet_2023mar.onnx"
 SFACE_PATH = MODELS_DIR / "face_recognition_sface_2021dec.onnx"
 LBF_PATH = MODELS_DIR / "lbfmodel.yaml"
@@ -74,18 +86,50 @@ Step = Literal["center", "left", "right", "blink"]
 
 # ── Models (OpenCV DNN objects are not thread-safe → serialize access) ──────────
 _lock = threading.Lock()
-detector = cv2.FaceDetectorYN.create(str(YUNET_PATH), "", (320, 320), DETECT_SCORE, 0.3, 50)
-recognizer = cv2.FaceRecognizerSF.create(str(SFACE_PATH), "")
-facemark = cv2.face.createFacemarkLBF()
-facemark.loadModel(str(LBF_PATH))
+_models_init_lock = threading.Lock()
+_detector = None
+_recognizer = None
+_facemark = None
+
+
+def _ensure_model_files() -> None:
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    for fname, url in MODEL_URLS.items():
+        target = MODELS_DIR / fname
+        if target.exists() and target.stat().st_size > 0:
+            continue
+        tmp_path = MODELS_DIR / f".{fname}.tmp"
+        urllib.request.urlretrieve(url, tmp_path)
+        tmp_path.replace(target)
+
+
+def _get_models():
+    global _detector, _recognizer, _facemark
+    if _detector is not None and _recognizer is not None and _facemark is not None:
+        return _detector, _recognizer, _facemark
+    with _models_init_lock:
+        if _detector is None or _recognizer is None or _facemark is None:
+            _ensure_model_files()
+            det = cv2.FaceDetectorYN.create(str(YUNET_PATH), "", (320, 320), DETECT_SCORE, 0.3, 50)
+            rec = cv2.FaceRecognizerSF.create(str(SFACE_PATH), "")
+            fm = cv2.face.createFacemarkLBF()
+            fm.loadModel(str(LBF_PATH))
+            _detector, _recognizer, _facemark = det, rec, fm
+    return _detector, _recognizer, _facemark
+
 
 app = FastAPI(title="Department Face Verification Service", version="1.0.0")
+
+
+@app.get("/")
+def root():
+    return {"ok": True, "service": "department-face-service"}
 
 
 @app.middleware("http")
 async def require_internal_secret(request: Request, call_next):
     # Only the Node server may call /analyze. Fail-closed if secret is missing or mismatched.
-    if request.url.path != "/health":
+    if request.url.path not in {"/", "/health"}:
         if not INTERNAL_SECRET:
             return JSONResponse(status_code=503, content={"detail": "Face service secret not configured"})
         provided = request.headers.get("x-internal-secret") or ""
@@ -134,9 +178,10 @@ def decode_image(data: str) -> np.ndarray:
 
 
 def detect_faces(img: np.ndarray) -> np.ndarray:
+    det, _, _ = _get_models()
     h, w = img.shape[:2]
-    detector.setInputSize((w, h))
-    _, faces = detector.detect(img)
+    det.setInputSize((w, h))
+    _, faces = det.detect(img)
     if faces is None:
         return np.empty((0, 15), dtype=np.float32)
     return faces
@@ -164,8 +209,9 @@ def yaw_ratio(face: np.ndarray) -> float:
 
 
 def embedding(img: np.ndarray, face: np.ndarray) -> np.ndarray:
-    aligned = recognizer.alignCrop(img, face)
-    feat = recognizer.feature(aligned).flatten().astype(np.float32)
+    _, rec, _ = _get_models()
+    aligned = rec.alignCrop(img, face)
+    feat = rec.feature(aligned).flatten().astype(np.float32)
     norm = np.linalg.norm(feat)
     return feat / norm if norm > 0 else feat
 
@@ -175,10 +221,11 @@ def cosine(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def eye_aspect_ratio(img: np.ndarray, face: np.ndarray) -> Optional[float]:
+    _, _, fm = _get_models()
     x, y, w, h = [int(v) for v in face[:4]]
     rects = np.array([[max(0, x), max(0, y), w, h]], dtype=np.int32)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    ok, landmarks = facemark.fit(gray, rects)
+    ok, landmarks = fm.fit(gray, rects)
     if not ok or len(landmarks) == 0:
         return None
     # OpenCV 4.x returns (1, 68, 2) per face while 5.x returns (68, 1, 2): normalise to (68, 2).
